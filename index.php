@@ -5,7 +5,6 @@ require_once __DIR__ . '/config/content-store.php';
 // Endpoint AJAX untuk Login & Logout Super User
 amanmart_handle_auth_request();
 
-$isSuperUser = amanmart_is_superuser();
 $siteContent = amanmart_load_content();
 $promoSlides = $siteContent['promo_slides'] ?? [];
 $firstSlide  = $promoSlides[0] ?? [
@@ -17,6 +16,7 @@ $firstSlide  = $promoSlides[0] ?? [
 ];
 $countdownData = $siteContent['countdown'] ?? [];
 $categoryCards = $siteContent['categories'] ?? [];
+$articleItems  = $siteContent['articles'] ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -33,7 +33,7 @@ $categoryCards = $siteContent['categories'] ?? [];
     <!-- Import CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body data-superuser="<?= $isSuperUser ? 'true' : 'false' ?>">
+<body>
 
     <!-- Sticky/Fixed Navbar (Mengikuti Saat Scroll) -->
     <nav class="navbar" id="mainNavbar">
@@ -53,7 +53,7 @@ $categoryCards = $siteContent['categories'] ?? [];
             <li><a href="#">Home</a></li>
             <li><a href="#katalog">Katalog</a></li>
             <li><a href="#">About</a></li>
-            <li><a href="#">Article</a></li>
+            <li><a href="#article">Article</a></li>
             <li><a href="https://wa.me/628122535888" target="_blank" rel="noopener noreferrer" class="btn-contact">Contact Us!</a></li>
         </ul>
     </nav>
@@ -201,52 +201,6 @@ $categoryCards = $siteContent['categories'] ?? [];
         </div>
     </section>
 
-    <!-- Floating Admin Toolbar (TERSEMBUNYI dari publik, hanya tampil jika Super User login) -->
-    <div id="superUserFloatingBar" class="superuser-floating-bar" <?= $isSuperUser ? '' : 'hidden' ?>>
-        <a href="admin" class="floating-admin-btn" style="text-decoration:none;" title="Buka Dashboard Admin Lengkap (/admin)">
-            <span>Dashboard (/admin)</span>
-        </a>
-        <button type="button" id="openAdminPanelBtn" class="floating-admin-btn" title="Buka Admin Panel Katalog (Super User)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-            <span>Admin Katalog</span>
-        </button>
-        <button type="button" id="logoutSuperUserBtn" class="floating-logout-btn" title="Keluar dari Mode Super User">
-            Keluar
-        </button>
-    </div>
-
-    <!-- Modal Login Super User (Tersembunyi dari publik, diakses via ?admin=1 atau Ctrl+Shift+A) -->
-    <div id="catalogLoginModal" class="catalog-modal-backdrop" hidden>
-        <div class="catalog-modal-card login-size">
-            <div class="admin-modal-head">
-                <div>
-                    <h3 class="admin-modal-title">Login Super User</h3>
-                    <p class="admin-modal-sub">Khusus pengelola resmi Amanmart untuk mengubah katalog.</p>
-                </div>
-                <button type="button" class="catalog-modal-close" id="closeLoginModalBtn" aria-label="Tutup Login">&times;</button>
-            </div>
-            <div class="admin-modal-body">
-                <form id="superUserLoginForm" class="admin-form" novalidate>
-                    <div class="admin-form-group">
-                        <label for="suUsername">Username Super User</label>
-                        <input type="text" id="suUsername" placeholder="Masukkan username" autocomplete="username" required>
-                    </div>
-                    <div class="admin-form-group">
-                        <label for="suPassword">Password</label>
-                        <input type="password" id="suPassword" placeholder="Masukkan password" autocomplete="current-password" required>
-                    </div>
-                    <div class="admin-form-buttons">
-                        <button type="submit" class="admin-btn-save" id="suLoginSubmitBtn">Masuk Mode Admin</button>
-                        <button type="button" class="admin-btn-cancel" id="suLoginCancelBtn">Batal</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
     <!-- Detail Modal (Interactive Card Viewer - Untuk Publik) -->
     <div id="catalogDetailModal" class="catalog-modal-backdrop" hidden>
         <div class="catalog-modal-card">
@@ -264,124 +218,6 @@ $categoryCards = $siteContent['categories'] ?? [];
                     <a id="detailModalWaLink" href="https://wa.me/628122535888" target="_blank" rel="noopener noreferrer" class="btn-modal-wa">
                         Pesan / Tanya Stok via WhatsApp
                     </a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Local Admin Modal (Hanya dapat dibuka oleh Super User) -->
-    <div id="catalogAdminModal" class="catalog-modal-backdrop" hidden>
-        <div class="catalog-modal-card admin-size">
-            <div class="admin-modal-head">
-                <div>
-                    <h3 class="admin-modal-title">Admin Panel Katalog (Super User)</h3>
-                    <p class="admin-modal-sub">Kelola kartu &amp; gambar katalog Amanmart.</p>
-                </div>
-                <button type="button" class="catalog-modal-close" id="closeAdminModalBtn" aria-label="Tutup Panel Admin">&times;</button>
-            </div>
-            <div class="admin-modal-body">
-                <form id="catalogAdminForm" class="admin-form" novalidate>
-                    <input type="hidden" id="adminFormItemId">
-                    <div class="admin-form-row">
-                        <div class="admin-form-group">
-                            <label for="adminFormTitle">Judul Kategori / Produk *</label>
-                            <input type="text" id="adminFormTitle" placeholder="Contoh: Bahan Makanan & Produk Segar" required>
-                        </div>
-                        <div class="admin-form-group">
-                            <label for="adminFormFeatured">Posisi Awal (Default Center)</label>
-                            <select id="adminFormFeatured">
-                                <option value="false">Normal</option>
-                                <option value="true">Kartu Utama Awal</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="admin-form-row">
-                        <div class="admin-form-group">
-                            <label for="adminFormImageUrl">URL / Path Gambar</label>
-                            <input type="text" id="adminFormImageUrl" placeholder="https://... atau assets/images/foto.png">
-                        </div>
-                        <div class="admin-form-group">
-                            <label for="adminFormImageFile">Atau Upload Foto dari Perangkat</label>
-                            <input type="file" id="adminFormImageFile" accept="image/*">
-                        </div>
-                    </div>
-
-                    <div class="form-img-preview-container">
-                        <div class="form-img-preview-thumb">
-                            <img id="formLivePreviewImg" src="" alt="Pratinjau Gambar">
-                        </div>
-                        <div class="form-img-preview-meta">
-                            <strong>Pratinjau Gambar Kartu</strong>
-                            <small>Pilih file foto atau ketik URL/path gambar untuk melihat perubahan langsung.</small>
-                        </div>
-                    </div>
-
-                    <div class="admin-form-group">
-                        <label for="adminFormDesc">Deskripsi Produk *</label>
-                        <textarea id="adminFormDesc" rows="3" placeholder="Tuliskan deskripsi lengkap produk..." required></textarea>
-                    </div>
-
-                    <div class="admin-form-group">
-                        <label for="adminFormTags">Daftar Item / Contoh Produk (Pisahkan dengan koma)</label>
-                        <input type="text" id="adminFormTags" placeholder="Sayur Segar, Buah Pilihan, Beras Premium, Minyak Goreng">
-                    </div>
-
-                    <div class="admin-form-buttons">
-                        <button type="submit" class="admin-btn-save" id="adminSubmitBtn">Simpan Kartu</button>
-                        <button type="button" class="admin-btn-cancel" id="adminResetBtn">Reset Form</button>
-                        <button type="button" class="admin-btn-reset-default" id="adminRestoreDefaultBtn">Kembalikan Data Default</button>
-                    </div>
-                </form>
-
-                <hr class="admin-hr">
-
-                <div class="admin-list-section">
-                    <h4>Daftar Kartu Aktif (Klik "Ganti Gambar" untuk ubah foto)</h4>
-                    <div class="admin-items-list" id="adminActiveItemsList"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal Ganti Gambar Cepat (Quick Image Updater - Khusus Super User) -->
-    <div id="catalogQuickImageModal" class="catalog-modal-backdrop" hidden>
-        <div class="catalog-modal-card quick-img-size">
-            <div class="admin-modal-head">
-                <div>
-                    <h3 class="admin-modal-title" id="quickImgModalTitle">Ganti Gambar Kartu</h3>
-                    <p class="admin-modal-sub">Pilih foto dari laptop/HP atau masukkan URL/path gambar baru.</p>
-                </div>
-                <button type="button" class="catalog-modal-close" id="closeQuickImgModalBtn" aria-label="Tutup">&times;</button>
-            </div>
-            <div class="admin-modal-body">
-                <input type="hidden" id="quickImgCardId">
-
-                <!-- Pratinjau Gambar Interaktif -->
-                <div class="quick-img-preview-box">
-                    <img id="quickImgPreview" src="" alt="Pratinjau Gambar">
-                    <span id="quickImgPreviewBadge" class="preview-badge">Pratinjau Gambar</span>
-                </div>
-
-                <!-- Input Pilihan Upload atau URL -->
-                <div class="quick-img-inputs">
-                    <div class="admin-form-group">
-                        <label for="quickImgFileInput">Upload Berkas Foto dari Laptop/HP</label>
-                        <input type="file" id="quickImgFileInput" accept="image/*">
-                        <small class="admin-help-text">Format JPG, PNG, WebP (Otomatis dikompresi agar aman &amp; cepat)</small>
-                    </div>
-
-                    <div class="quick-img-divider"><span>ATAU</span></div>
-
-                    <div class="admin-form-group">
-                        <label for="quickImgUrlInput">Gunakan URL Online / Path Lokal</label>
-                        <input type="text" id="quickImgUrlInput" placeholder="https://... atau assets/images/foto.png">
-                    </div>
-                </div>
-
-                <div class="admin-form-buttons">
-                    <button type="button" class="admin-btn-save" id="quickImgSaveBtn">Terapkan Gambar Baru</button>
-                    <button type="button" class="admin-btn-cancel" id="quickImgCancelBtn">Batal</button>
                 </div>
             </div>
         </div>
@@ -477,6 +313,130 @@ $categoryCards = $siteContent['categories'] ?? [];
 
         </div>
     </main>
+
+    <!-- =====================================================================
+         POP-DOWN HALF-CIRCLE ARCH TAB (Muncul sebelum masuk section Artikel,
+         hilang otomatis saat berpindah ke section lain)
+         ===================================================================== -->
+    <a href="#article" id="amArticleArchPop" class="am-article-arch-pop" aria-label="Menuju Section News dan Artikel">
+        <span class="am-arch-label">NEWS &amp;<br>ARTIKEL</span>
+        <span class="am-arch-dot" aria-hidden="true"></span>
+    </a>
+
+    <!-- =====================================================================
+         SECTION BARU: NEWS & ARTIKEL AMANMART (Terintegrasi dengan Admin)
+         ===================================================================== -->
+    <section id="article" class="am-articles-section" aria-labelledby="amArticlesHeading">
+        <div class="am-art-container">
+
+            <!-- Header & Kontrol Filter -->
+            <div class="am-art-top-head">
+                <div class="am-art-title-block">
+                    <nav class="am-art-breadcrumb" aria-label="Breadcrumb Artikel">
+                        <a href="#">Beranda</a>
+                        <span>/</span>
+                        <strong>News &amp; Artikel</strong>
+                    </nav>
+                    <h2 id="amArticlesHeading" class="am-art-heading">NEWS &amp; ARTIKEL</h2>
+                    <p class="am-art-sub">Informasi, tips belanja halal, inspirasi nutrisi keluarga &amp; cerita terkini dari Amanmart.</p>
+                </div>
+
+                <div class="am-art-controls">
+                    <div class="am-art-search-wrap">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="M20 20l-3.5-3.5" stroke-linecap="round"></path>
+                        </svg>
+                        <input type="search" id="amArtSearchInput" class="am-art-search" placeholder="Cari berita atau artikel..." aria-label="Cari artikel Amanmart">
+                    </div>
+
+                    <button type="button" id="amArtBookmarkBtn" class="am-art-saved-btn" aria-label="Daftar Bacaan Tersimpan">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z" />
+                        </svg>
+                        <span>Tersimpan</span>
+                        <span id="amArtBookmarkBadge" class="am-art-badge-count" hidden>0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Category Filter Pills (Dinamis dari data Admin) -->
+            <div id="amArtCategoryPills" class="am-art-pills" role="tablist" aria-label="Filter Kategori Artikel"></div>
+
+            <!-- Featured Highlight Card (Sorotan Utama) -->
+            <div id="amArtHeroWrap" class="am-art-hero-wrap"></div>
+
+            <!-- Our Articles Grid Header -->
+            <div class="am-art-grid-head">
+                <div>
+                    <h3 class="am-art-grid-title">OUR ARTICLES</h3>
+                    <p class="am-art-grid-sub">Artikel Terbaru Pilihan Amanmart</p>
+                </div>
+                <button type="button" id="amArtToggleAllBtn" class="am-art-toggle-all">
+                    <span id="amArtToggleLabel">Lihat Semua Artikel</span>
+                    <span id="amArtToggleArrow" aria-hidden="true">&rarr;</span>
+                </button>
+            </div>
+
+            <!-- 3-Column Editorial Cards Grid -->
+            <div id="amArtGrid" class="am-art-grid"></div>
+
+            <!-- Empty State -->
+            <div id="amArtEmptyState" class="am-art-empty" hidden>
+                <h4>Artikel tidak ditemukan</h4>
+                <p>Tidak ada artikel yang cocok dengan kata kunci atau kategori yang dipilih.</p>
+                <button type="button" id="amArtResetFilterBtn" class="am-art-btn-primary">Tampilkan Semua Artikel</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Editorial Full Article Reader Modal -->
+    <div id="amArticleModal" class="am-art-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="amModalArticleTitle" hidden>
+        <div class="am-art-modal-panel">
+            <div class="am-art-modal-sticky">
+                <div class="am-art-progress-track">
+                    <div id="amReadingProgressBar" class="am-art-progress-bar"></div>
+                </div>
+                <div class="am-art-modal-topbar">
+                    <span id="amModalTopCategory" class="am-art-cat-chip">ARTIKEL</span>
+                    <div class="am-art-modal-tools">
+                        <button type="button" id="amReaderFontBtn" class="am-art-tool-btn" title="Ubah ukuran huruf">Aa</button>
+                        <button type="button" id="amModalBookmarkBtn" class="am-art-tool-btn">Simpan</button>
+                        <button type="button" id="amModalShareBtn" class="am-art-tool-btn">Bagikan</button>
+                        <button type="button" id="amModalCloseBtn" class="am-art-close-btn" aria-label="Tutup artikel">&times;</button>
+                    </div>
+                </div>
+            </div>
+            <div id="amModalScrollBox" class="am-art-modal-body">
+                <h2 id="amModalArticleTitle" class="am-art-modal-title"></h2>
+                <div class="am-art-modal-author">
+                    <img id="amModalAuthorAvatar" src="" alt="">
+                    <div>
+                        <strong id="amModalAuthorName"></strong>
+                        <span id="amModalMetaInfo"></span>
+                    </div>
+                </div>
+                <div class="am-art-modal-cover">
+                    <img id="amModalArticleImage" src="" alt="">
+                </div>
+                <div id="amModalArticleContent" class="am-art-modal-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Bookmarks Slide-Over Drawer -->
+    <div id="amBookmarkDrawer" class="am-art-drawer-backdrop" role="dialog" aria-modal="true" aria-label="Artikel Tersimpan" hidden>
+        <div class="am-art-drawer-panel">
+            <div class="am-art-drawer-head">
+                <div>
+                    <h3>Artikel Tersimpan</h3>
+                    <p>Daftar bacaan pilihan Anda di Amanmart</p>
+                </div>
+                <button type="button" id="amCloseDrawerBtn" class="am-art-close-btn" aria-label="Tutup daftar">&times;</button>
+            </div>
+            <div id="amBookmarkList" class="am-art-drawer-list"></div>
+        </div>
+    </div>
 
     <!-- Modal Detail Kategori / Promo -->
     <div id="infoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>

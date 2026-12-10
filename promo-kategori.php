@@ -1,111 +1,39 @@
 <?php
+require_once __DIR__ . '/config/content-store.php';
+
+$siteContent   = amanmart_load_content();
+$promo_data    = $siteContent['promo_pages'] ?? amanmart_default_content()['promo_pages'];
+$countdownData = $siteContent['countdown'] ?? amanmart_default_content()['countdown'];
+
 // Tangkap parameter kategori dari link halaman sebelumnya (contoh: ?kategori=fresh)
-$kategori_param = isset($_GET['kategori']) ? strtolower(trim($_GET['kategori'])) : 'semua';
+$kategori_param = isset($_GET['kategori']) ? strtolower(trim((string)$_GET['kategori'])) : 'semua';
+if (!isset($promo_data[$kategori_param])) {
+    $kategori_param = isset($promo_data['semua']) ? 'semua' : (string)array_key_first($promo_data);
+}
 
-// Data dinamis per kategori (siap dihubungkan ke MySQL/Supabase di tahap berikutnya)
-$promo_data = [
-    'semua' => [
-        'badge'       => 'PROMO BULAN BELANJA',
-        'headline'    => 'BULAN BELANJA!',
-        'subheadline' => 'Diskon hingga 50% untuk kebutuhan harian keluarga',
-        'periode'     => 'Berlaku hingga 1-30',
-        'cta_text'    => 'DAPATKAN DISKONYA!!',
-        'target_link' => 'katalog-promo.php?kategori=semua',
-        'flyer_img'   => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85',
-        'banner_img'  => 'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=900&q=85',
-        'items'       => [
-            ['name' => 'Minyak Goreng 2L', 'price' => 'Rp 32.500', 'disc' => '-30%'],
-            ['name' => 'Beras Premium 5kg', 'price' => 'Rp 64.900', 'disc' => '-25%'],
-            ['name' => 'Mie Instan Paket 5', 'price' => 'Rp 13.500', 'disc' => '-20%'],
-            ['name' => 'Buah & Sayur Segar', 'price' => 'Mulai Rp 8.000', 'disc' => 'UP TO 50%'],
-        ]
-    ],
-    'food' => [
-        'badge'       => 'PROMO KATEGORI FOOD',
-        'headline'    => 'HEMAT SEMBAKO & FOOD!',
-        'subheadline' => 'Stok bahan pokok & bumbu dapur lebih hemat sebulan penuh',
-        'periode'     => 'Berlaku hingga 1-30',
-        'cta_text'    => 'DAPATKAN DISKONYA!!',
-        'target_link' => 'katalog-promo.php?kategori=food',
-        'flyer_img'   => 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=900&q=85',
-        'banner_img'  => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=85',
-        'items'       => [
-            ['name' => 'Beras Pulen 5kg', 'price' => 'Rp 64.900', 'disc' => '-20%'],
-            ['name' => 'Minyak Goreng Pouch', 'price' => 'Rp 32.500', 'disc' => '-30%'],
-            ['name' => 'Gula Pasir 1kg', 'price' => 'Rp 16.500', 'disc' => '-15%'],
-            ['name' => 'Sarden & Makanan Kaleng', 'price' => 'Rp 9.900', 'disc' => '-25%'],
-        ]
-    ],
-    'fresh' => [
-        'badge'       => 'PROMO KATEGORI FRESH',
-        'headline'    => 'PANEN SEGAR SETIAP HARI!',
-        'subheadline' => 'Sayuran hijau, buah segar & protein pilihan langsung dari supplier',
-        'periode'     => 'Berlaku hingga 1-30',
-        'cta_text'    => 'DAPATKAN DISKONYA!!',
-        'target_link' => 'katalog-promo.php?kategori=fresh',
-        'flyer_img'   => 'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=900&q=85',
-        'banner_img'  => 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85',
-        'items'       => [
-            ['name' => 'Apel Fuji & Jeruk', 'price' => 'Rp 24.000/kg', 'disc' => '-30%'],
-            ['name' => 'Paket Sayur Sop & Tumis', 'price' => 'Rp 11.500', 'disc' => '-25%'],
-            ['name' => 'Telur Ayam Negeri 1kg', 'price' => 'Rp 26.800', 'disc' => '-15%'],
-            ['name' => 'Dada Ayam Fillet 500g', 'price' => 'Rp 23.500', 'disc' => '-20%'],
-        ]
-    ],
-    'snack' => [
-        'badge'       => 'PROMO KATEGORI SNACK',
-        'headline'    => 'PESTA CAMILAN SERU!',
-        'subheadline' => 'Beli 2 lebih hemat untuk keripik, biskuit & minuman favorit',
-        'periode'     => 'Berlaku hingga 1-30',
-        'cta_text'    => 'DAPATKAN DISKONYA!!',
-        'target_link' => 'katalog-promo.php?kategori=snack',
-        'flyer_img'   => 'https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=900&q=85',
-        'banner_img'  => 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?auto=format&fit=crop&w=900&q=85',
-        'items'       => [
-            ['name' => 'Keripik Kentang Family', 'price' => 'Rp 14.900', 'disc' => '-35%'],
-            ['name' => 'Biskuit Cokelat Kaleng', 'price' => 'Rp 28.000', 'disc' => '-25%'],
-            ['name' => 'Wafer & Kue Kering', 'price' => 'Rp 10.500', 'disc' => '-20%'],
-            ['name' => 'Minuman Teh & Jus 1L', 'price' => 'Rp 9.500', 'disc' => '-30%'],
-        ]
-    ],
-    'household' => [
-        'badge'       => 'PROMO HOUSEHOLD',
-        'headline'    => 'RUMAH BERSIH HEMAT!',
-        'subheadline' => 'Diskon perlengkapan cuci, pembersih lantai & kebutuhan harian',
-        'periode'     => 'Berlaku hingga 1-30',
-        'cta_text'    => 'DAPATKAN DISKONYA!!',
-        'target_link' => 'katalog-promo.php?kategori=household',
-        'flyer_img'   => 'https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=900&q=85',
-        'banner_img'  => 'https://images.unsplash.com/photo-1563453392212-326f5e854473?auto=format&fit=crop&w=900&q=85',
-        'items'       => [
-            ['name' => 'Deterjen Cair 1.6L', 'price' => 'Rp 29.900', 'disc' => '-35%'],
-            ['name' => 'Sabun Cuci Piring 750ml', 'price' => 'Rp 12.500', 'disc' => '-25%'],
-            ['name' => 'Tisu Wajah Paket 3', 'price' => 'Rp 19.900', 'disc' => '-30%'],
-            ['name' => 'Pembersih Lantai Karbol', 'price' => 'Rp 14.200', 'disc' => '-20%'],
-        ]
-    ]
-];
-
-$current_promo = $promo_data[$kategori_param] ?? $promo_data['semua'];
-$wa_number     = "628122535888";
+$current_promo     = $promo_data[$kategori_param];
+$wa_number         = "628122535888";
+$isLeftFullMailer  = ($current_promo['flyer_mode'] ?? 'card') === 'poster';
+$isRightFullMailer = ($current_promo['banner_mode'] ?? 'overlay') === 'poster';
+$promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo['items'] : [];
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Amanmart - <?= htmlspecialchars($current_promo['badge']); ?></title>
+    <title>Amanmart - <?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body data-wa="<?= htmlspecialchars($wa_number); ?>" data-kategori="<?= htmlspecialchars($kategori_param); ?>">
+<body data-wa="<?= htmlspecialchars($wa_number, ENT_QUOTES, 'UTF-8'); ?>" data-kategori="<?= htmlspecialchars($kategori_param, ENT_QUOTES, 'UTF-8'); ?>">
 
     <!-- Sticky/Fixed Navbar (Sama dengan halaman utama) -->
     <nav class="navbar navbar-light" id="mainNavbar">
         <a href="index.php#home" class="logo">
-            <img src="assets/images/bg-toko.png" alt="Amanmart Logo">
+            <img src="assets/images/logo1.png" alt="Amanmart Logo">
         </a>
 
         <!-- Tombol Hamburger untuk versi HP -->
@@ -130,102 +58,116 @@ $wa_number     = "628122535888";
         <div class="container sub-nav-inner">
             <a href="index.php#home" class="back-link">&larr; Kembali ke Promo</a>
             <div class="category-pills" role="navigation" aria-label="Pilih Promo Kategori">
-                <a href="promo-kategori.php?kategori=semua" class="cat-pill <?= $kategori_param === 'semua' ? 'active' : ''; ?>">Semua Promo</a>
-                <a href="promo-kategori.php?kategori=food" class="cat-pill <?= $kategori_param === 'food' ? 'active' : ''; ?>">Food</a>
-                <a href="promo-kategori.php?kategori=fresh" class="cat-pill <?= $kategori_param === 'fresh' ? 'active' : ''; ?>">Fresh</a>
-                <a href="promo-kategori.php?kategori=snack" class="cat-pill <?= $kategori_param === 'snack' ? 'active' : ''; ?>">Snack</a>
-                <a href="promo-kategori.php?kategori=household" class="cat-pill <?= $kategori_param === 'household' ? 'active' : ''; ?>">Household</a>
+                <?php foreach ($promo_data as $slug => $pInfo): ?>
+                <a href="promo-kategori.php?kategori=<?= htmlspecialchars(urlencode((string)$slug), ENT_QUOTES, 'UTF-8'); ?>" class="cat-pill <?= $kategori_param === $slug ? 'active' : ''; ?>">
+                    <?= htmlspecialchars((string)($pInfo['label'] ?? ucfirst((string)$slug)), ENT_QUOTES, 'UTF-8'); ?>
+                </a>
+                <?php endforeach; ?>
             </div>
         </div>
     </div>
 
-    <!-- Main Promo Section (Sesuai Wireframe & High-Fidelity) -->
+    <!-- Main Promo Section (Struktur Tetap Utuh, Terintegrasi Penuh dengan Admin Studio) -->
     <main class="promo-page-main">
         <div class="container">
             <section class="promo-split-layout" aria-label="Detail Promo Kategori">
 
-                <!-- KOLOM KIRI: Poster Flyer Promo Vertikal -->
-                <div class="flyer-poster-card" id="flyerCard" role="button" tabindex="0" title="Klik untuk memperbesar flyer">
-                    <div class="flyer-top-bar">
-                        <span class="flyer-brand-mini">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                                <circle cx="9" cy="21" r="1"></circle>
-                                <circle cx="20" cy="21" r="1"></circle>
-                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
-                            </svg>
-                            Amanmart
-                        </span>
-                        <span class="flyer-period-tag"><?= htmlspecialchars($current_promo['periode']); ?></span>
-                    </div>
-
-                    <div class="flyer-hero-strip">
-                        <div>
-                            <span class="flyer-kicker"><?= htmlspecialchars($current_promo['badge']); ?></span>
-                            <h2 class="flyer-big-title">PROMO HEBOH!</h2>
-                        </div>
-                        <div class="discount-burst">
-                            <small>DISCOUNT UP TO</small>
-                            <strong>50%</strong>
-                        </div>
-                    </div>
-
-                    <!-- Preview Katalog Item di dalam Flyer -->
-                    <div class="flyer-items-grid">
-                        <?php foreach ($current_promo['items'] as $prod): ?>
-                        <div class="flyer-mini-item">
-                            <span class="mini-disc"><?= htmlspecialchars($prod['disc']); ?></span>
-                            <div class="mini-item-name"><?= htmlspecialchars($prod['name']); ?></div>
-                            <div class="mini-item-price"><?= htmlspecialchars($prod['price']); ?></div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-
-                    <div class="flyer-photo-footer">
-                        <img id="flyerPosterImg" src="<?= htmlspecialchars($current_promo['flyer_img']); ?>" alt="Poster Flyer Promo Amanmart">
+                <!-- KOLOM KIRI: Poster Mailer / Flyer Promo Vertikal -->
+                <div class="flyer-poster-card<?= $isLeftFullMailer ? ' is-full-mailer' : ''; ?>" id="flyerCard" role="button" tabindex="0" title="Klik untuk memperbesar mailer promo">
+                    <?php if ($isLeftFullMailer): ?>
+                        <img id="flyerPosterImg" class="flyer-full-mailer-img" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?> - Mailer Promo Amanmart">
+                        <span class="flyer-period-tag flyer-mailer-float-tag"><?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></span>
                         <button type="button" class="btn-zoom-flyer" id="zoomFlyerBtn">
-                            Perbesar Flyer &#128269;
+                            Perbesar Mailer &#128269;
                         </button>
-                    </div>
+                    <?php else: ?>
+                        <div class="flyer-top-bar">
+                            <span class="flyer-brand-mini">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <circle cx="9" cy="21" r="1"></circle>
+                                    <circle cx="20" cy="21" r="1"></circle>
+                                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                </svg>
+                                Amanmart
+                            </span>
+                            <span class="flyer-period-tag"><?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></span>
+                        </div>
+
+                        <div class="flyer-hero-strip">
+                            <div>
+                                <span class="flyer-kicker"><?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                <h2 class="flyer-big-title">PROMO HEBOH!</h2>
+                            </div>
+                            <div class="discount-burst">
+                                <small>DISCOUNT UP TO</small>
+                                <strong><?= htmlspecialchars((string)($current_promo['discount_text'] ?? '50%'), ENT_QUOTES, 'UTF-8'); ?></strong>
+                            </div>
+                        </div>
+
+                        <!-- Preview Katalog Item di dalam Flyer -->
+                        <div class="flyer-items-grid">
+                            <?php foreach ($promoItems as $prod): ?>
+                            <div class="flyer-mini-item">
+                                <span class="mini-disc"><?= htmlspecialchars((string)($prod['disc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
+                                <div class="mini-item-name"><?= htmlspecialchars((string)($prod['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+                                <div class="mini-item-price"><?= htmlspecialchars((string)($prod['price'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <div class="flyer-photo-footer">
+                            <img id="flyerPosterImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Poster Flyer Promo Amanmart">
+                            <button type="button" class="btn-zoom-flyer" id="zoomFlyerBtn">
+                                Perbesar Flyer &#128269;
+                            </button>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
-                <!-- KOLOM KANAN: Headline Banner + CTA + Countdown -->
+                <!-- KOLOM KANAN: Kotak Mailer/Headline Banner + CTA + Countdown -->
                 <div class="promo-right-column">
 
-                    <!-- Gambar Flyer Headline Promo (Atas) -->
-                    <div class="headline-banner-card">
-                        <img id="headlineBannerImg" src="<?= htmlspecialchars($current_promo['banner_img']); ?>" alt="<?= htmlspecialchars($current_promo['headline']); ?>">
-                        <div class="headline-banner-overlay">
-                            <span class="banner-chip"><?= htmlspecialchars($current_promo['badge']); ?></span>
-                            <h2 class="banner-headline-text"><?= htmlspecialchars($current_promo['headline']); ?></h2>
-                            <p class="banner-sub-text"><?= htmlspecialchars($current_promo['subheadline']); ?></p>
-                            <span class="banner-date-pill"><?= htmlspecialchars($current_promo['periode']); ?></span>
-                        </div>
+                    <!-- Kotak Kecil Kanan Atas: Gambar Mailer Promo atau Headline Banner -->
+                    <div class="headline-banner-card<?= $isRightFullMailer ? ' is-full-mailer' : ''; ?>" id="headlineBannerCard"<?= $isRightFullMailer ? ' role="button" tabindex="0" title="Klik untuk memperbesar gambar mailer promo"' : ''; ?>>
+                        <img id="headlineBannerImg" src="<?= htmlspecialchars((string)$current_promo['banner_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['headline'], ENT_QUOTES, 'UTF-8'); ?>">
+                        <?php if ($isRightFullMailer): ?>
+                            <button type="button" class="btn-zoom-flyer btn-zoom-banner" id="zoomBannerBtn">
+                                Perbesar &#128269;
+                            </button>
+                        <?php else: ?>
+                            <div class="headline-banner-overlay">
+                                <span class="banner-chip"><?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                <h2 class="banner-headline-text"><?= htmlspecialchars((string)$current_promo['headline'], ENT_QUOTES, 'UTF-8'); ?></h2>
+                                <p class="banner-sub-text"><?= htmlspecialchars((string)$current_promo['subheadline'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                <span class="banner-date-pill"><?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            </div>
+                        <?php endif; ?>
                     </div>
 
                     <!-- Area Ajakan & Countdown (Bawah) -->
                     <div class="promo-action-block">
-                        <h1 class="ambil-promo-title">AMBIL PROMO NYA!!!</h1>
-                        <p class="berlaku-text"><?= htmlspecialchars($current_promo['periode']); ?></p>
+                        <h1 class="ambil-promo-title"><?= htmlspecialchars((string)($current_promo['cta_heading'] ?? 'AMBIL PROMO NYA!!!'), ENT_QUOTES, 'UTF-8'); ?></h1>
+                        <p class="berlaku-text"><?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></p>
 
                         <!-- Link menuju halaman katalog produk promo -->
-                        <a href="<?= htmlspecialchars($current_promo['target_link']); ?>" id="claimDiscountLink" class="btn-dapatkan-diskon">
-                            <?= htmlspecialchars($current_promo['cta_text']); ?>
+                        <a href="<?= htmlspecialchars((string)$current_promo['target_link'], ENT_QUOTES, 'UTF-8'); ?>" id="claimDiscountLink" class="btn-dapatkan-diskon">
+                            <?= htmlspecialchars((string)$current_promo['cta_text'], ENT_QUOTES, 'UTF-8'); ?>
                         </a>
 
-                        <!-- Countdown Timer: Hari : Jam : Menit -->
+                        <!-- Countdown Timer: Hari : Jam : Menit (Tersinkronisasi dengan Admin Studio) -->
                         <div class="countdown-wrapper" aria-label="Sisa Waktu Promo">
                             <div class="time-group">
-                                <div class="time-box" id="timerDays">09</div>
+                                <div class="time-box" id="timerDays"><?= str_pad((string)(int)($countdownData['days'] ?? 1), 2, '0', STR_PAD_LEFT); ?></div>
                                 <span class="time-caption">Hari</span>
                             </div>
                             <span class="time-sep">:</span>
                             <div class="time-group">
-                                <div class="time-box" id="timerHours">14</div>
+                                <div class="time-box" id="timerHours"><?= str_pad((string)(int)($countdownData['hours'] ?? 15), 2, '0', STR_PAD_LEFT); ?></div>
                                 <span class="time-caption">Jam</span>
                             </div>
                             <span class="time-sep">:</span>
                             <div class="time-group">
-                                <div class="time-box" id="timerMinutes">45</div>
+                                <div class="time-box" id="timerMinutes"><?= str_pad((string)(int)($countdownData['minutes'] ?? 30), 2, '0', STR_PAD_LEFT); ?></div>
                                 <span class="time-caption">Menit</span>
                             </div>
                         </div>
@@ -236,32 +178,67 @@ $wa_number     = "628122535888";
         </div>
     </main>
 
-    <!-- Lightbox Modal untuk Perbesar Flyer -->
+    <!-- Lightbox Modal untuk Perbesar Flyer / Mailer Promo -->
     <div id="flyerLightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Tampilan Penuh Flyer Promo" hidden>
         <div class="lightbox-box">
             <button type="button" id="closeLightboxBtn" class="lightbox-close" aria-label="Tutup">&times;</button>
             <div class="lightbox-header">
-                <h3><?= htmlspecialchars($current_promo['badge']); ?> — <?= htmlspecialchars($current_promo['periode']); ?></h3>
+                <h3 id="lightboxTitle"><?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?> — <?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></h3>
             </div>
-            <div class="lightbox-content">
-                <img id="lightboxImg" src="<?= htmlspecialchars($current_promo['flyer_img']); ?>" alt="Full Flyer Promo">
-                <div class="lightbox-list">
+            <div class="lightbox-content<?= empty($promoItems) ? ' is-poster-only' : ''; ?>" id="lightboxContent">
+                <img id="lightboxImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Full Mailer Promo">
+                <?php if (!empty($promoItems)): ?>
+                <div class="lightbox-list" id="lightboxList">
                     <h4>Daftar Produk Promo Kategori Ini:</h4>
                     <ul>
-                        <?php foreach ($current_promo['items'] as $prod): ?>
+                        <?php foreach ($promoItems as $prod): ?>
                         <li>
-                            <span><?= htmlspecialchars($prod['name']); ?> (<strong><?= htmlspecialchars($prod['disc']); ?></strong>)</span>
-                            <span class="lb-price"><?= htmlspecialchars($prod['price']); ?></span>
+                            <span><?= htmlspecialchars((string)($prod['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?> (<strong><?= htmlspecialchars((string)($prod['disc'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></strong>)</span>
+                            <span class="lb-price"><?= htmlspecialchars((string)($prod['price'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span>
                         </li>
                         <?php endforeach; ?>
                     </ul>
-                    <a href="<?= htmlspecialchars($current_promo['target_link']); ?>" class="btn-dapatkan-diskon full">
+                    <a href="<?= htmlspecialchars((string)$current_promo['target_link'], ENT_QUOTES, 'UTF-8'); ?>" class="btn-dapatkan-diskon full">
                         Lihat Semua Produk Promo &rarr;
                     </a>
                 </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>
+
+    <!-- Script Navbar (Sama dengan halaman utama) -->
+    <script>
+        (() => {
+            const navbar = document.getElementById('mainNavbar');
+            const hamburger = document.getElementById('hamburger');
+            const navLinks = document.getElementById('nav-links');
+
+            if (hamburger && navLinks) {
+                hamburger.addEventListener('click', () => {
+                    navLinks.classList.toggle('active');
+                    hamburger.classList.toggle('active');
+                });
+                navLinks.querySelectorAll('a').forEach((link) => {
+                    link.addEventListener('click', () => {
+                        navLinks.classList.remove('active');
+                        hamburger.classList.remove('active');
+                    });
+                });
+            }
+
+            if (navbar) {
+                const applyScroll = () => navbar.classList.toggle('scrolled', window.scrollY > 40);
+                window.addEventListener('scroll', applyScroll, { passive: true });
+                applyScroll();
+            }
+        })();
+    </script>
+
+    <!-- Data Konten Dinamis dari Dashboard Admin (/admin) -->
+    <script>
+        window.__AMANMART_CONTENT__ = <?= json_encode($siteContent, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
+    </script>
 
     <script src="config/app.js"></script>
 </body>

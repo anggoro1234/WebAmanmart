@@ -142,6 +142,10 @@ if ($action === 'reset_content') {
         $current['countdown'] = $defaults['countdown'];
     } elseif ($section === 'categories') {
         $current['categories'] = $defaults['categories'];
+    } elseif ($section === 'promo_pages') {
+        $current['promo_pages'] = $defaults['promo_pages'];
+    } elseif ($section === 'articles') {
+        $current['articles'] = $defaults['articles'];
     } else {
         $current = $defaults;
     }
@@ -176,6 +180,12 @@ if ($action === 'save_content') {
     }
     if (isset($payload['categories']) && is_array($payload['categories'])) {
         $current['categories'] = $payload['categories'];
+    }
+    if (isset($payload['promo_pages']) && is_array($payload['promo_pages'])) {
+        $current['promo_pages'] = $payload['promo_pages'];
+    }
+    if (isset($payload['articles']) && is_array($payload['articles'])) {
+        $current['articles'] = $payload['articles'];
     }
 
     $result = amanmart_save_content($current);

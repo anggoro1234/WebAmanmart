@@ -781,126 +781,7 @@
     }
 
     function setupSuperUserAccess() {
-        const loginForm = document.getElementById('superUserLoginForm');
-        const closeLoginBtn = document.getElementById('closeLoginModalBtn');
-        const cancelLoginBtn = document.getElementById('suLoginCancelBtn');
-        const logoutBtn = document.getElementById('logoutSuperUserBtn');
-        const secretTrigger = document.getElementById('catalogSecretTrigger');
-
-        // Sinkronisasi visibilitas awal toolbar
-        setSuperUserState(isSuperUser());
-
-        if (closeLoginBtn) closeLoginBtn.addEventListener('click', closeAllModals);
-        if (cancelLoginBtn) cancelLoginBtn.addEventListener('click', closeAllModals);
-
-        // 1. Trigger via URL Parameter (?admin=1 atau ?superuser=1)
-        try {
-            const params = new URLSearchParams(window.location.search);
-            if (params.get('admin') === '1' || params.get('superuser') === '1') {
-                if (isSuperUser()) {
-                    openAdminModal();
-                } else {
-                    openLoginModal();
-                }
-                // Bersihkan query string di address bar tanpa reload
-                if (window.history && window.history.replaceState) {
-                    const cleanUrl = window.location.pathname + window.location.hash;
-                    window.history.replaceState({}, document.title, cleanUrl);
-                }
-            }
-        } catch (err) {
-            // Abaikan jika URLSearchParams gagal
-        }
-
-        // 2. Trigger via Shortcut Keyboard Rahasia: Ctrl + Shift + A atau Alt + Shift + A
-        document.addEventListener('keydown', (e) => {
-            if ((e.ctrlKey || e.altKey) && e.shiftKey && (e.key === 'A' || e.key === 'a')) {
-                e.preventDefault();
-                if (isSuperUser()) {
-                    openAdminModal();
-                } else {
-                    openLoginModal();
-                }
-            }
-        });
-
-        // 3. Trigger Rahasia Mobile: Klik 3x cepat pada teks "Katalog kami"
-        if (secretTrigger) {
-            let clickCount = 0;
-            let clickTimer = null;
-            secretTrigger.addEventListener('click', () => {
-                clickCount++;
-                clearTimeout(clickTimer);
-                if (clickCount >= 3) {
-                    clickCount = 0;
-                    if (isSuperUser()) {
-                        openAdminModal();
-                    } else {
-                        openLoginModal();
-                    }
-                } else {
-                    clickTimer = setTimeout(() => {
-                        clickCount = 0;
-                    }, 700);
-                }
-            });
-        }
-
-        // Handle Submit Login Super User
-        if (loginForm) {
-            loginForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const userEl = document.getElementById('suUsername');
-                const passEl = document.getElementById('suPassword');
-                const submitBtn = document.getElementById('suLoginSubmitBtn');
-
-                const username = userEl ? userEl.value.trim() : '';
-                const password = passEl ? passEl.value : '';
-
-                if (!username || !password) {
-                    showToast('Masukkan username dan password Super User.', true);
-                    return;
-                }
-
-                if (submitBtn) submitBtn.disabled = true;
-
-                try {
-                    const res = await fetch('index.php?action=admin_login', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username, password })
-                    });
-                    const data = await res.json();
-
-                    if (res.ok && data && data.success) {
-                        setSuperUserState(true);
-                        loginForm.reset();
-                        openAdminModal();
-                        showToast(data.message || 'Login Super User berhasil.');
-                    } else {
-                        showToast((data && data.message) || 'Username atau password salah.', true);
-                    }
-                } catch (err) {
-                    showToast('Gagal menghubungi server autentikasi.', true);
-                } finally {
-                    if (submitBtn) submitBtn.disabled = false;
-                }
-            });
-        }
-
-        // Handle Logout Super User
-        if (logoutBtn) {
-            logoutBtn.addEventListener('click', async () => {
-                try {
-                    await fetch('index.php?action=admin_logout', { method: 'POST' });
-                } catch (err) {
-                    // Tetap nonaktifkan state lokal jika request gagal
-                }
-                setSuperUserState(false);
-                closeAllModals();
-                showToast('Mode Super User dinonaktifkan. Tampilan kembali ke mode publik.');
-            });
-        }
+        // Akses pengelolaan konten dipusatkan pada dashboard khusus /admin agar tampilan publik bersih.
     }
 
     // ==========================================
@@ -1646,7 +1527,7 @@
             </text>
         </svg>`);
 
-    // 1. Real-time Countdown Timer (09 Hari : 14 Jam : 45 Menit)
+    // 1. Real-time Countdown Timer (Tersinkronisasi dengan Admin Studio / Countdown Beranda)
     function initPromoCountdown() {
         const daysEl = document.getElementById('timerDays');
         const hoursEl = document.getElementById('timerHours');
@@ -1654,7 +1535,21 @@
 
         if (!daysEl || !hoursEl || !minsEl) return;
 
+        const cd = (window.__AMANMART_CONTENT__ && window.__AMANMART_CONTENT__.countdown) || null;
         let remainingSeconds = (9 * 86400) + (14 * 3600) + (45 * 60);
+
+        if (cd && typeof cd === 'object') {
+            const endStr = typeof cd.end_datetime === 'string' ? cd.end_datetime.trim() : '';
+            const targetTs = endStr ? new Date(endStr).getTime() : NaN;
+            if (endStr && !Number.isNaN(targetTs)) {
+                remainingSeconds = Math.max(0, Math.floor((targetTs - Date.now()) / 1000));
+            } else {
+                const d = Math.max(0, Number(cd.days) || 0);
+                const h = Math.max(0, Number(cd.hours) || 0);
+                const m = Math.max(0, Number(cd.minutes) || 0);
+                remainingSeconds = (d * 86400) + (h * 3600) + (m * 60);
+            }
+        }
 
         function updateDisplay() {
             const d = Math.floor(remainingSeconds / 86400);
@@ -1675,15 +1570,28 @@
         }, 1000);
     }
 
-    // 2. Lightbox Zoom Poster Flyer
+    // 2. Lightbox Zoom Poster Flyer (Mendukung Mailer Kiri & Mailer Kotak Kanan)
     function initFlyerLightbox() {
         const flyerCard = document.getElementById('flyerCard');
+        const bannerCard = document.getElementById('headlineBannerCard');
+        const flyerImg = document.getElementById('flyerPosterImg');
+        const bannerImg = document.getElementById('headlineBannerImg');
         const lightbox = document.getElementById('flyerLightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const lightboxContent = document.getElementById('lightboxContent');
+        const lightboxList = document.getElementById('lightboxList');
         const closeBtn = document.getElementById('closeLightboxBtn');
 
-        if (!flyerCard || !lightbox) return;
+        if (!lightbox) return;
 
-        const openLightbox = () => {
+        const openLightbox = (imgSrc, posterOnly = false) => {
+            if (lightboxImg && imgSrc) {
+                lightboxImg.src = imgSrc;
+            }
+            if (lightboxContent && lightboxList) {
+                lightboxContent.classList.toggle('is-poster-only', posterOnly);
+                lightboxList.hidden = posterOnly;
+            }
             lightbox.hidden = false;
             document.body.style.overflow = 'hidden';
         };
@@ -1693,13 +1601,30 @@
             document.body.style.overflow = '';
         };
 
-        flyerCard.addEventListener('click', openLightbox);
-        flyerCard.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openLightbox();
-            }
-        });
+        if (flyerCard) {
+            const isFullLeft = flyerCard.classList.contains('is-full-mailer');
+            flyerCard.addEventListener('click', () => {
+                openLightbox(flyerImg ? flyerImg.src : '', isFullLeft);
+            });
+            flyerCard.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLightbox(flyerImg ? flyerImg.src : '', isFullLeft);
+                }
+            });
+        }
+
+        if (bannerCard && bannerCard.classList.contains('is-full-mailer')) {
+            bannerCard.addEventListener('click', () => {
+                openLightbox(bannerImg ? bannerImg.src : '', true);
+            });
+            bannerCard.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLightbox(bannerImg ? bannerImg.src : '', true);
+                }
+            });
+        }
 
         if (closeBtn) closeBtn.addEventListener('click', closeLightbox);
         lightbox.addEventListener('click', (e) => {
@@ -1726,4 +1651,511 @@
         initFlyerLightbox();
         initImageSafety();
     });
+})();
+
+/**
+ * Amanmart Section 4: News & Artikel Editorial Engine + Pop-Down Semicircle Arch
+ * Terintegrasi langsung dengan Dashboard Admin (/admin -> News & Artikel)
+ */
+(() => {
+    'use strict';
+
+    const BOOKMARK_KEY = 'amanmart_saved_articles_v1';
+    const FALLBACK_IMG =
+        'data:image/svg+xml;charset=UTF-8,' +
+        encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#E6F4EA"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="800" fill="#24933F">Amanmart Artikel</text></svg>');
+    const FALLBACK_AVATAR =
+        'data:image/svg+xml;charset=UTF-8,' +
+        encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#24933F"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="800" fill="#FFFFFF">A</text></svg>');
+
+    function escapeHtml(str) {
+        if (typeof str !== 'string') return '';
+        return str
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function toneClassForCategory(cat) {
+        const lower = (cat || '').toLowerCase();
+        if (lower.includes('tips') || lower.includes('promo')) return 'tone-orange';
+        if (lower.includes('resep') || lower.includes('nutrisi') || lower.includes('gaya')) return 'tone-amber';
+        if (lower.includes('umkm') || lower.includes('komunitas')) return 'tone-teal';
+        return '';
+    }
+
+    function showArticleToast(msg) {
+        const container = document.getElementById('catalogToastContainer');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = 'catalog-toast';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transition = 'opacity 0.25s ease';
+            setTimeout(() => el.remove(), 260);
+        }, 2400);
+    }
+
+    function loadSavedBookmarks() {
+        try {
+            const raw = localStorage.getItem(BOOKMARK_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function persistBookmarks(ids) {
+        try {
+            localStorage.setItem(BOOKMARK_KEY, JSON.stringify(ids));
+        } catch (e) {}
+    }
+
+    function initArticleArchPop() {
+        const archEl = document.getElementById('amArticleArchPop');
+        const sectionEl = document.getElementById('article');
+        if (!archEl || !sectionEl) return;
+
+        let rafId = null;
+        const evaluate = () => {
+            rafId = null;
+            const rect = sectionEl.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight;
+            // Muncul pop kebawah tepat sebelum masuk section #article, dan hilang saat pindah ke section lain
+            const approachingOrInside = rect.top <= vh * 0.9 && rect.bottom >= 220;
+            archEl.classList.toggle('is-visible', approachingOrInside);
+        };
+
+        const schedule = () => {
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(evaluate);
+            }
+        };
+
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule, { passive: true });
+        evaluate();
+    }
+
+    function initArticlesSection() {
+        const sectionEl = document.getElementById('article');
+        if (!sectionEl) return;
+
+        const rawArticles =
+            window.__AMANMART_CONTENT__ && Array.isArray(window.__AMANMART_CONTENT__.articles)
+                ? window.__AMANMART_CONTENT__.articles
+                : [];
+
+        const articles = rawArticles.filter((a) => a && typeof a === 'object' && a.title);
+
+        let selectedCategory = 'Semua';
+        let searchQuery = '';
+        let showAll = false;
+        let largeFont = false;
+        let bookmarkedIds = loadSavedBookmarks();
+
+        const pillsWrap = document.getElementById('amArtCategoryPills');
+        const heroWrap = document.getElementById('amArtHeroWrap');
+        const gridEl = document.getElementById('amArtGrid');
+        const emptyEl = document.getElementById('amArtEmptyState');
+        const searchInput = document.getElementById('amArtSearchInput');
+        const bookmarkBadge = document.getElementById('amArtBookmarkBadge');
+        const toggleLabel = document.getElementById('amArtToggleLabel');
+        const toggleArrow = document.getElementById('amArtToggleArrow');
+
+        function getHeroArticle() {
+            return articles.find((a) => a.featured) || articles[0] || null;
+        }
+
+        function getCardArticles(hero) {
+            if (!hero) return [];
+            return articles.filter((a) => a.id !== hero.id);
+        }
+
+        function getCategories() {
+            const set = new Set(['Semua']);
+            articles.forEach((a) => {
+                if (a.category) set.add(a.category);
+            });
+            return Array.from(set);
+        }
+
+        function updateBookmarkBadge() {
+            const validIds = bookmarkedIds.filter((id) => articles.some((a) => a.id === id));
+            bookmarkedIds = validIds;
+            if (!bookmarkBadge) return;
+            bookmarkBadge.textContent = String(validIds.length);
+            bookmarkBadge.hidden = validIds.length === 0;
+        }
+
+        function toggleBookmark(id, ev) {
+            if (ev) ev.stopPropagation();
+            const idx = bookmarkedIds.indexOf(id);
+            if (idx > -1) {
+                bookmarkedIds.splice(idx, 1);
+                showArticleToast('Artikel dihapus dari daftar tersimpan.');
+            } else {
+                bookmarkedIds.push(id);
+                showArticleToast('Artikel disimpan ke daftar bacaan.');
+            }
+            persistBookmarks(bookmarkedIds);
+            renderAllArticles();
+            renderDrawer();
+        }
+
+        function shareArticle(title) {
+            const shareText = `${title} — Amanmart News & Artikel`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(`${shareText} (${window.location.href})`).then(
+                    () => showArticleToast('Tautan artikel berhasil disalin!'),
+                    () => showArticleToast('Artikel siap dibagikan.')
+                );
+            } else {
+                showArticleToast('Artikel siap dibagikan.');
+            }
+        }
+
+        function renderPills() {
+            if (!pillsWrap) return;
+            pillsWrap.innerHTML = '';
+            getCategories().forEach((cat) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `am-art-pill${selectedCategory === cat ? ' active' : ''}`;
+                btn.textContent = cat;
+                btn.addEventListener('click', () => {
+                    selectedCategory = cat;
+                    renderPills();
+                    renderAllArticles();
+                });
+                pillsWrap.appendChild(btn);
+            });
+        }
+
+        function matchesFilters(art) {
+            const q = searchQuery.trim().toLowerCase();
+            const catOk = selectedCategory === 'Semua' || (art.category || '') === selectedCategory;
+            const queryOk =
+                !q ||
+                (art.title || '').toLowerCase().includes(q) ||
+                (art.excerpt || '').toLowerCase().includes(q) ||
+                (art.author || '').toLowerCase().includes(q) ||
+                (art.badge || '').toLowerCase().includes(q) ||
+                (art.category || '').toLowerCase().includes(q);
+            return catOk && queryOk;
+        }
+
+        function renderAllArticles() {
+            const hero = getHeroArticle();
+            const cards = getCardArticles(hero);
+
+            // Hero Highlight
+            if (heroWrap) {
+                if (hero && matchesFilters(hero)) {
+                    heroWrap.hidden = false;
+                    const isSaved = bookmarkedIds.includes(hero.id);
+                    heroWrap.innerHTML = `
+                        <article class="am-art-hero-card">
+                            <div class="am-art-hero-media" data-open-art="${escapeHtml(hero.id)}">
+                                <img src="${escapeHtml(hero.image || FALLBACK_IMG)}" alt="${escapeHtml(hero.title)}" loading="lazy">
+                            </div>
+                            <div>
+                                <div class="am-art-hero-meta">
+                                    <span class="am-art-hero-pill">${escapeHtml(hero.badge || 'SOROTAN UTAMA')}</span>
+                                    <span>${escapeHtml(hero.read_time || '5 Menit Membaca')}</span>
+                                    <span>&bull;</span>
+                                    <span>${escapeHtml(hero.date || '')}</span>
+                                </div>
+                                <h3 class="am-art-hero-title" data-open-art="${escapeHtml(hero.id)}">${escapeHtml(hero.title)}</h3>
+                                <p class="am-art-hero-excerpt">${escapeHtml(hero.excerpt || '')}</p>
+                                <div class="am-art-hero-foot">
+                                    <div class="am-art-author">
+                                        <img src="${escapeHtml(hero.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(hero.author || 'Redaksi')}">
+                                        <div>
+                                            <strong>Oleh ${escapeHtml(hero.author || 'Redaksi Amanmart')}</strong>
+                                            <span> &bull; ${escapeHtml(hero.author_role || 'Redaksi')}</span>
+                                        </div>
+                                    </div>
+                                    <div class="am-art-hero-actions">
+                                        <button type="button" class="am-art-btn-primary" data-open-art="${escapeHtml(hero.id)}">
+                                            Baca Selengkapnya &rarr;
+                                        </button>
+                                        <button type="button" class="am-art-icon-circle${isSaved ? ' is-saved' : ''}" data-save-art="${escapeHtml(hero.id)}" aria-label="Simpan artikel">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/></svg>
+                                        </button>
+                                        <button type="button" class="am-art-icon-circle" data-share-art="${escapeHtml(hero.title)}" aria-label="Bagikan artikel">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" stroke-linecap="round"></path></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                    heroWrap.querySelectorAll('img').forEach((im) => {
+                        im.onerror = () => {
+                            im.onerror = null;
+                            im.src = im.closest('.am-art-author') ? FALLBACK_AVATAR : FALLBACK_IMG;
+                        };
+                    });
+                    heroWrap.querySelectorAll('[data-open-art]').forEach((el) => {
+                        el.addEventListener('click', () => openReaderModal(hero.id));
+                    });
+                    heroWrap.querySelector('[data-save-art]')?.addEventListener('click', (e) => toggleBookmark(hero.id, e));
+                    heroWrap.querySelector('[data-share-art]')?.addEventListener('click', () => shareArticle(hero.title));
+                } else {
+                    heroWrap.hidden = true;
+                    heroWrap.innerHTML = '';
+                }
+            }
+
+            // Grid Cards
+            const filtered = cards.filter(matchesFilters);
+            const isDefaultCompact = selectedCategory === 'Semua' && !searchQuery.trim() && !showAll;
+            const visible = isDefaultCompact ? filtered.slice(0, 3) : filtered;
+
+            if (toggleLabel && toggleArrow) {
+                if (selectedCategory !== 'Semua' || searchQuery.trim()) {
+                    toggleLabel.textContent = `${filtered.length} Artikel Ditemukan`;
+                    toggleArrow.textContent = '';
+                } else {
+                    toggleLabel.textContent = showAll ? 'Tampilkan Ringkas' : 'Lihat Semua Artikel';
+                    toggleArrow.innerHTML = showAll ? '&uarr;' : '&rarr;';
+                }
+            }
+
+            if (gridEl) {
+                gridEl.innerHTML = '';
+                visible.forEach((art) => {
+                    const isSaved = bookmarkedIds.includes(art.id);
+                    const tone = toneClassForCategory(art.category);
+                    const card = document.createElement('article');
+                    card.className = 'am-art-card';
+                    card.innerHTML = `
+                        <div>
+                            <div class="am-art-card-media" data-open-art="${escapeHtml(art.id)}">
+                                <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}" loading="lazy">
+                                <button type="button" class="am-art-card-save${isSaved ? ' is-saved' : ''}" data-save-art="${escapeHtml(art.id)}" aria-label="Simpan artikel">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/></svg>
+                                </button>
+                            </div>
+                            <div class="am-art-card-body">
+                                <div class="am-art-card-meta">
+                                    <span class="am-art-cat-chip ${tone}">${escapeHtml(art.badge || art.category || 'ARTIKEL')}</span>
+                                    <span class="am-art-read-time">&bull; ${escapeHtml(art.read_time || '4 min read')}</span>
+                                </div>
+                                <h4 class="am-art-card-title" data-open-art="${escapeHtml(art.id)}">${escapeHtml(art.title)}</h4>
+                                <p class="am-art-card-excerpt">${escapeHtml(art.excerpt || '')}</p>
+                            </div>
+                        </div>
+                        <div class="am-art-card-foot">
+                            <div class="am-art-card-author">
+                                <img src="${escapeHtml(art.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(art.author || 'Redaksi')}">
+                                <span><strong>${escapeHtml(art.author || 'Redaksi')}</strong> &bull; ${escapeHtml(art.date || '')}</span>
+                            </div>
+                            <button type="button" class="am-art-read-btn" data-open-art="${escapeHtml(art.id)}">Baca &rarr;</button>
+                        </div>
+                    `;
+                    card.querySelectorAll('img').forEach((im) => {
+                        im.onerror = () => {
+                            im.onerror = null;
+                            im.src = im.closest('.am-art-card-author') ? FALLBACK_AVATAR : FALLBACK_IMG;
+                        };
+                    });
+                    card.querySelectorAll('[data-open-art]').forEach((el) => {
+                        el.addEventListener('click', () => openReaderModal(art.id));
+                    });
+                    card.querySelector('[data-save-art]')?.addEventListener('click', (e) => toggleBookmark(art.id, e));
+                    gridEl.appendChild(card);
+                });
+            }
+
+            if (emptyEl) {
+                emptyEl.hidden = !(visible.length === 0 && (!heroWrap || heroWrap.hidden));
+            }
+
+            updateBookmarkBadge();
+        }
+
+        // Reader Modal
+        const readerModal = document.getElementById('amArticleModal');
+        const scrollBox = document.getElementById('amModalScrollBox');
+        const progressBar = document.getElementById('amReadingProgressBar');
+        let activeReaderId = null;
+
+        function openReaderModal(id) {
+            const art = articles.find((a) => a.id === id);
+            if (!art || !readerModal) return;
+            activeReaderId = id;
+
+            const setTxt = (elId, val) => {
+                const el = document.getElementById(elId);
+                if (el) el.textContent = val;
+            };
+            setTxt('amModalTopCategory', art.badge || art.category || 'ARTIKEL');
+            setTxt('amModalArticleTitle', art.title || '');
+            setTxt('amModalAuthorName', `${art.author || 'Redaksi Amanmart'} — ${art.author_role || 'Tim Redaksi'}`);
+            setTxt('amModalMetaInfo', `${art.date || ''} • ${art.read_time || ''}`);
+
+            const av = document.getElementById('amModalAuthorAvatar');
+            if (av) {
+                av.src = art.author_avatar || FALLBACK_AVATAR;
+                av.onerror = () => { av.onerror = null; av.src = FALLBACK_AVATAR; };
+            }
+            const cov = document.getElementById('amModalArticleImage');
+            if (cov) {
+                cov.src = art.image || FALLBACK_IMG;
+                cov.onerror = () => { cov.onerror = null; cov.src = FALLBACK_IMG; };
+            }
+
+            const bodyEl = document.getElementById('amModalArticleContent');
+            if (bodyEl) {
+                const paras = Array.isArray(art.body) && art.body.length > 0 ? art.body : [art.excerpt || ''];
+                bodyEl.innerHTML = paras.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+                bodyEl.classList.toggle('is-large', largeFont);
+            }
+
+            const saveBtn = document.getElementById('amModalBookmarkBtn');
+            const syncSaveBtn = () => {
+                if (!saveBtn) return;
+                const saved = bookmarkedIds.includes(id);
+                saveBtn.textContent = saved ? '✓ Tersimpan' : 'Simpan';
+                saveBtn.classList.toggle('active', saved);
+            };
+            syncSaveBtn();
+            if (saveBtn) {
+                saveBtn.onclick = () => {
+                    toggleBookmark(id);
+                    syncSaveBtn();
+                };
+            }
+
+            const shareBtn = document.getElementById('amModalShareBtn');
+            if (shareBtn) shareBtn.onclick = () => shareArticle(art.title || 'Artikel Amanmart');
+
+            readerModal.hidden = false;
+            if (scrollBox) scrollBox.scrollTop = 0;
+            if (progressBar) progressBar.style.width = '0%';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeReaderModal() {
+            if (!readerModal) return;
+            readerModal.hidden = true;
+            activeReaderId = null;
+            document.body.style.overflow = '';
+        }
+
+        scrollBox?.addEventListener('scroll', () => {
+            if (!progressBar) return;
+            const max = scrollBox.scrollHeight - scrollBox.clientHeight;
+            const pct = max > 0 ? (scrollBox.scrollTop / max) * 100 : 100;
+            progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        });
+
+        document.getElementById('amReaderFontBtn')?.addEventListener('click', () => {
+            largeFont = !largeFont;
+            document.getElementById('amModalArticleContent')?.classList.toggle('is-large', largeFont);
+            document.getElementById('amReaderFontBtn')?.classList.toggle('active', largeFont);
+        });
+
+        document.getElementById('amModalCloseBtn')?.addEventListener('click', closeReaderModal);
+        readerModal?.addEventListener('click', (e) => {
+            if (e.target === readerModal) closeReaderModal();
+        });
+
+        // Bookmarks Drawer
+        const drawer = document.getElementById('amBookmarkDrawer');
+        const drawerList = document.getElementById('amBookmarkList');
+
+        function renderDrawer() {
+            if (!drawerList) return;
+            if (bookmarkedIds.length === 0) {
+                drawerList.innerHTML = '<div style="text-align:center;padding:42px 16px;color:#5F7673;font-size:0.86rem;">Belum ada artikel tersimpan.<br>Klik ikon marka buku pada artikel untuk membacanya nanti.</div>';
+                return;
+            }
+            drawerList.innerHTML = '';
+            bookmarkedIds.forEach((id) => {
+                const art = articles.find((a) => a.id === id);
+                if (!art) return;
+                const row = document.createElement('div');
+                row.className = 'am-art-saved-item';
+                row.innerHTML = `
+                    <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}">
+                    <div class="am-art-saved-info">
+                        <span class="am-art-cat-chip">${escapeHtml(art.badge || art.category || 'ARTIKEL')}</span>
+                        <h4>${escapeHtml(art.title)}</h4>
+                        <div class="am-art-saved-foot">
+                            <span>${escapeHtml(art.read_time || '')}</span>
+                            <button type="button" class="am-art-saved-remove">Hapus</button>
+                        </div>
+                    </div>
+                `;
+                const im = row.querySelector('img');
+                if (im) im.onerror = () => { im.onerror = null; im.src = FALLBACK_IMG; };
+                row.querySelector('h4')?.addEventListener('click', () => {
+                    if (drawer) drawer.hidden = true;
+                    openReaderModal(art.id);
+                });
+                row.querySelector('.am-art-saved-remove')?.addEventListener('click', () => toggleBookmark(art.id));
+                drawerList.appendChild(row);
+            });
+        }
+
+        document.getElementById('amArtBookmarkBtn')?.addEventListener('click', () => {
+            renderDrawer();
+            if (drawer) drawer.hidden = false;
+        });
+        document.getElementById('amCloseDrawerBtn')?.addEventListener('click', () => {
+            if (drawer) drawer.hidden = true;
+        });
+        drawer?.addEventListener('click', (e) => {
+            if (e.target === drawer) drawer.hidden = true;
+        });
+
+        // Search & Toggle All & Reset
+        searchInput?.addEventListener('input', () => {
+            searchQuery = searchInput.value;
+            renderAllArticles();
+        });
+
+        document.getElementById('amArtToggleAllBtn')?.addEventListener('click', () => {
+            if (selectedCategory !== 'Semua' || searchQuery.trim()) {
+                selectedCategory = 'Semua';
+                searchQuery = '';
+                if (searchInput) searchInput.value = '';
+                showAll = false;
+                renderPills();
+            } else {
+                showAll = !showAll;
+            }
+            renderAllArticles();
+        });
+
+        document.getElementById('amArtResetFilterBtn')?.addEventListener('click', () => {
+            selectedCategory = 'Semua';
+            searchQuery = '';
+            showAll = false;
+            if (searchInput) searchInput.value = '';
+            renderPills();
+            renderAllArticles();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (readerModal && !readerModal.hidden) closeReaderModal();
+                if (drawer && !drawer.hidden) drawer.hidden = true;
+            }
+        });
+
+        renderPills();
+        renderAllArticles();
+        initArticleArchPop();
+    }
+
+    document.addEventListener('DOMContentLoaded', initArticlesSection);
 })();
