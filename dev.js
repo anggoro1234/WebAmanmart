@@ -19,7 +19,7 @@ function timeNow() {
 console.log('\x1b[36m======================================================\x1b[0m');
 console.log('\x1b[1m\x1b[32m🚀 AMANMART LIVE DEVELOPMENT SERVER AKTIF\x1b[0m');
 console.log(`\x1b[33m🌐 URL Publik     :\x1b[0m http://${HOST}:${PORT}`);
-console.log(`\x1b[33m🔑 URL Super User :\x1b[0m http://${HOST}:${PORT}/index.php?admin=1`);
+console.log(`\x1b[33m🛡️  Admin Panel   :\x1b[0m http://${HOST}:${PORT}/admin`);
 console.log(`\x1b[33m📄 Promo Kategori :\x1b[0m http://${HOST}:${PORT}/promo-kategori.php`);
 console.log('\x1b[36m======================================================\x1b[0m');
 console.log('👀 Memantau perubahan file (.php, .css, .js, .html) secara live...\n');

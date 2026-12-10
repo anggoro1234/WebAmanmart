@@ -1,0 +1,203 @@
+{
+    "catalog": [
+        {
+            "id": "item-1",
+            "featured": false,
+            "title": "Kategori Makanan Ringan & Instan",
+            "image": "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=800&q=80",
+            "description": "Pilihan aneka camilan renyah favorit keluarga, keripik kentang & singkong, biskuit manis, wafer lezat, dan aneka mie instan komplit untuk melengkapi momen santai Anda.",
+            "tags": [
+                "Keripik Kentang",
+                "Mie Instan",
+                "Biskuit & Wafer",
+                "Camilan Tradisional"
+            ]
+        },
+        {
+            "id": "item-2",
+            "featured": true,
+            "title": "Bahan Makanan & Produk Segar",
+            "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
+            "description": "Sayuran hijau panen harian, buah-buahan segar lokal & impor, daging ayam segar higienis, telur ayam pilihan, serta beras dan bumbu dapur lengkap dengan mutu terjaga setiap hari.",
+            "tags": [
+                "Sayur Segar Harian",
+                "Buah Segar Pilihan",
+                "Beras Premium",
+                "Minyak & Bumbu Dapur",
+                "Telur Ayam Segar"
+            ]
+        },
+        {
+            "id": "item-3",
+            "featured": false,
+            "title": "Kebutuhan Rumah Tangga & Harian",
+            "image": "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
+            "description": "Peralatan kebersihan rumah tangga, deterjen pakaian harum, cairan pencuci piring, pembersih lantai, sabun mandi, sampo, dan tisu dapur berkualitas dengan harga hemat.",
+            "tags": [
+                "Deterjen & Pewangi",
+                "Sabun & Perawatan Tubuh",
+                "Pembersih Lantai",
+                "Tisu Wajah & Dapur"
+            ]
+        },
+        {
+            "id": "item-4",
+            "featured": false,
+            "title": "Susu, Kopi & Minuman Keluarga",
+            "image": "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=800&q=80",
+            "description": "Susu UHT full cream dan aneka rasa bergizi, kopi bubuk pilihan, teh celup wangi, madu murni, serta sereal sarapan sehat untuk keluarga tercinta.",
+            "tags": [
+                "Susu UHT Keluarga",
+                "Kopi Pilihan",
+                "Teh Celup Aromatik",
+                "Air Mineral Galon"
+            ]
+        }
+    ],
+    "promo_slides": [
+        {
+            "id": "slide-1",
+            "title": "BELANJA HEMAT<br>DI AMANMART!",
+            "subtitle": "Diskon harian untuk kebutuhan pokok & produk segar pilihan.",
+            "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=750&q=80",
+            "badge": "Promo Utama",
+            "cta_text": "Lihat Promo!",
+            "cta_link": "promo-kategori.php",
+            "products": [
+                "Beras Premium 5kg",
+                "Minyak Goreng 2L",
+                "Sayur Segar",
+                "Paket Sembako"
+            ]
+        },
+        {
+            "id": "slide-2",
+            "title": "FRESH MARKET<br>PANEN SETIAP PAGI!",
+            "subtitle": "Sayuran hijau, buah lokal & impor langsung segar setiap hari.",
+            "image": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=750&q=80",
+            "badge": "Fresh Promo",
+            "cta_text": "Lihat Promo!",
+            "cta_link": "promo-kategori.php?kategori=fresh",
+            "products": [
+                "Apel Fuji",
+                "Jeruk Sunkist",
+                "Brokoli Segar",
+                "Wortel Organik"
+            ]
+        },
+        {
+            "id": "slide-3",
+            "title": "PESTA SNACK &<br>MINUMAN SERU!",
+            "subtitle": "Beli 2 lebih hemat untuk berbagai keripik & camilan favorit.",
+            "image": "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=750&q=80",
+            "badge": "Snack Fair",
+            "cta_text": "Lihat Promo!",
+            "cta_link": "promo-kategori.php?kategori=snack",
+            "products": [
+                "Keripik Kentang",
+                "Biskuit Cokelat",
+                "Mie Instan",
+                "Minuman Dingin"
+            ]
+        },
+        {
+            "id": "slide-4",
+            "title": "BERSIH HEMAT<br>KEBUTUHAN RUMAH!",
+            "subtitle": "Potongan spesial deterjen, sabun cair & perlengkapan rumah tangga.",
+            "image": "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=750&q=80",
+            "badge": "Household Deal",
+            "cta_text": "Lihat Promo!",
+            "cta_link": "promo-kategori.php?kategori=household",
+            "products": [
+                "Deterjen Cair",
+                "Sabun Mandi",
+                "Tisu Dapur",
+                "Pembersih Lantai"
+            ]
+        }
+    ],
+    "countdown": {
+        "title": "AMBIL PROMO NYA!!!",
+        "subtitle": "DAPATKAN DISKONYA!!",
+        "cta_text": "COBA SEKARANG",
+        "cta_link": "promo-kategori.php",
+        "days": 1,
+        "hours": 15,
+        "minutes": 30,
+        "end_datetime": ""
+    },
+    "categories": [
+        {
+            "id": "cat-food",
+            "key": "food",
+            "name": "Food",
+            "subtitle": "Makanan & Bahan Pokok",
+            "theme": "theme-green",
+            "badge": "Kategori Food",
+            "modal_title": "Food — Makanan & Bahan Pokok",
+            "image": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80",
+            "description": "Ketersediaan lengkap beras pilihan, minyak goreng, gula pasir, tepung, mie instan, bumbu dapur, hingga makanan siap masak untuk stok harian keluarga Anda.",
+            "products": [
+                "Beras Pulen 5kg",
+                "Minyak Goreng",
+                "Mie Instan Aneka Rasa",
+                "Bumbu Dapur & Saus",
+                "Sarden & Makanan Kaleng"
+            ]
+        },
+        {
+            "id": "cat-fresh",
+            "key": "fresh",
+            "name": "Fresh",
+            "subtitle": "Bahan Segar Pilihan",
+            "theme": "theme-emerald",
+            "badge": "Kategori Fresh",
+            "modal_title": "Fresh — Bahan Segar Pilihan",
+            "image": "https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=80",
+            "description": "Produk segar yang dikurasi setiap pagi: sayuran hijau, buah-buahan segar, telur ayam omega, daging ayam segar, serta produk olahan dingin.",
+            "products": [
+                "Sayur Mayur Segar",
+                "Buah Potong & Utuh",
+                "Telur Ayam Negeri",
+                "Daging Ayam Segar",
+                "Susu & Yogurt"
+            ]
+        },
+        {
+            "id": "cat-snack",
+            "key": "snack",
+            "name": "Snack",
+            "subtitle": "Camilan & Makanan Ringan",
+            "theme": "theme-orange",
+            "badge": "Kategori Snack",
+            "modal_title": "Snack — Camilan & Makanan Ringan",
+            "image": "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=600&q=80",
+            "description": "Beragam pilihan keripik kentang, biskuit renyah, wafer, cokelat, kacang-kacangan, dan minuman ringan penyegar suasana.",
+            "products": [
+                "Keripik Kentang & Singkong",
+                "Biskuit & Wafer",
+                "Cokelat & Permen",
+                "Kacang Panggang",
+                "Minuman Kemasan"
+            ]
+        },
+        {
+            "id": "cat-household",
+            "key": "household",
+            "name": "Household",
+            "subtitle": "Kebutuhan Rumah Tangga",
+            "theme": "theme-teal",
+            "badge": "Kategori Household",
+            "modal_title": "Household — Kebutuhan Rumah Tangga",
+            "image": "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=600&q=80",
+            "description": "Solusi lengkap kebersihan rumah dan perawatan diri mulai dari deterjen pakaian, pewangi, sabun cuci piring, tisu, hingga perlengkapan mandi.",
+            "products": [
+                "Deterjen & Softener",
+                "Sabun Cuci Piring",
+                "Pembersih Lantai & Kaca",
+                "Tisu Wajah & Toilet",
+                "Sabun & Sampo"
+            ]
+        }
+    ]
+}

@@ -92,6 +92,20 @@
     // 1. DATA STORAGE & ERROR HANDLING
     // ==========================================
     function loadCatalogItems() {
+        // Prioritaskan data server dari Dashboard Admin (/admin)
+        if (
+            window.__AMANMART_CONTENT__ &&
+            Array.isArray(window.__AMANMART_CONTENT__.catalog)
+        ) {
+            const serverCatalog = window.__AMANMART_CONTENT__.catalog.filter(
+                (it) => it && typeof it === 'object' && it.id
+            );
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(serverCatalog));
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(serverCatalog));
+        }
+
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) {
@@ -109,7 +123,17 @@
         }
     }
 
+    function syncCatalogToServer(items) {
+        if (!isSuperUser()) return;
+        fetch('api/content.php?action=save_content', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ catalog: items })
+        }).catch(() => {});
+    }
+
     function saveCatalogItems(items) {
+        syncCatalogToServer(items);
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
             return true;
@@ -1355,28 +1379,83 @@
     let currentSlide = 0;
     let slideInterval = null;
 
+    function getSlidesSource() {
+        if (
+            window.__AMANMART_CONTENT__ &&
+            Array.isArray(window.__AMANMART_CONTENT__.promo_slides) &&
+            window.__AMANMART_CONTENT__.promo_slides.length > 0
+        ) {
+            return window.__AMANMART_CONTENT__.promo_slides;
+        }
+        return HERO_SLIDES;
+    }
+
+    function getCategoryMap() {
+        const map = {};
+        if (
+            window.__AMANMART_CONTENT__ &&
+            Array.isArray(window.__AMANMART_CONTENT__.categories) &&
+            window.__AMANMART_CONTENT__.categories.length > 0
+        ) {
+            window.__AMANMART_CONTENT__.categories.forEach((cat) => {
+                if (!cat || !cat.key) return;
+                map[cat.key] = {
+                    title: cat.modal_title || (cat.subtitle ? `${cat.name} — ${cat.subtitle}` : cat.name),
+                    badge: cat.badge || `Kategori ${cat.name}`,
+                    image: cat.image || FALLBACK_IMG,
+                    description: cat.description || '',
+                    products: Array.isArray(cat.products) ? cat.products : []
+                };
+            });
+            return map;
+        }
+        return CATEGORY_DATA;
+    }
+
+    function formatHeadlineHtml(rawTitle) {
+        if (typeof rawTitle !== 'string') return '';
+        return rawTitle
+            .split(/<br\s*\/?>/i)
+            .map((part) => part
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;'))
+            .join('<br>');
+    }
+
     // 1. Hero Banner Slider
     function initHeroSlider() {
+        const slides = getSlidesSource();
         const titleEl = document.getElementById('promoTitle');
         const subEl = document.getElementById('promoSubtitle');
         const imgEl = document.getElementById('promoImg');
         const dots = document.querySelectorAll('.b-dot');
         const heroBtn = document.getElementById('heroPromoBtn');
 
-        if (!titleEl || !imgEl) return;
+        if (!titleEl || !imgEl || slides.length === 0) return;
 
-        imgEl.addEventListener('error', () => {
+        const handleImgErr = () => {
+            if (imgEl.dataset.fallbackApplied === '1') return;
+            imgEl.dataset.fallbackApplied = '1';
             imgEl.src = FALLBACK_IMG;
-        });
+        };
+        imgEl.addEventListener('error', handleImgErr);
+        if (imgEl.complete && imgEl.naturalWidth === 0) handleImgErr();
 
         function goToSlide(idx) {
-            const slide = HERO_SLIDES[idx];
+            const slide = slides[idx];
             if (!slide) return;
             currentSlide = idx;
 
-            titleEl.innerHTML = slide.title;
-            if (subEl) subEl.textContent = slide.subtitle;
-            imgEl.src = slide.image;
+            titleEl.innerHTML = formatHeadlineHtml(slide.title || '');
+            if (subEl) subEl.textContent = slide.subtitle || '';
+            imgEl.dataset.fallbackApplied = '';
+            imgEl.src = slide.image || FALLBACK_IMG;
+            if (heroBtn) {
+                if (slide.cta_text) heroBtn.textContent = slide.cta_text;
+                if (slide.cta_link) heroBtn.setAttribute('href', slide.cta_link);
+            }
 
             dots.forEach((dot, i) => {
                 dot.classList.toggle('active', i === idx);
@@ -1393,8 +1472,9 @@
 
         function restartAutoSlide() {
             clearInterval(slideInterval);
+            if (slides.length <= 1) return;
             slideInterval = setInterval(() => {
-                const next = (currentSlide + 1) % HERO_SLIDES.length;
+                const next = (currentSlide + 1) % slides.length;
                 goToSlide(next);
             }, 5000);
         }
@@ -1402,16 +1482,32 @@
         restartAutoSlide();
     }
 
-    // 2. Real-Time Countdown Timer (Default: 1 Hari 15 Jam 30 Menit)
+    // 2. Real-Time Countdown Timer (Dari Dashboard Admin atau Default)
     function initCountdown() {
         const daysEl = document.getElementById('cdDays');
         const hoursEl = document.getElementById('cdHours');
         const minsEl = document.getElementById('cdMinutes');
-        const claimBtn = document.getElementById('claimPromoBtn');
 
         if (!daysEl || !hoursEl || !minsEl) return;
 
+        const cdCfg = (window.__AMANMART_CONTENT__ && window.__AMANMART_CONTENT__.countdown) || {};
         let totalSeconds = (1 * 86400) + (15 * 3600) + (30 * 60);
+
+        if (cdCfg.end_datetime && String(cdCfg.end_datetime).trim() !== '') {
+            const targetMs = Date.parse(cdCfg.end_datetime);
+            if (!Number.isNaN(targetMs)) {
+                totalSeconds = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+            }
+        } else if (
+            typeof cdCfg.days === 'number' ||
+            typeof cdCfg.hours === 'number' ||
+            typeof cdCfg.minutes === 'number'
+        ) {
+            const d = Math.max(0, Number(cdCfg.days || 0));
+            const h = Math.max(0, Number(cdCfg.hours || 0));
+            const m = Math.max(0, Number(cdCfg.minutes || 0));
+            totalSeconds = (d * 86400) + (h * 3600) + (m * 60);
+        }
 
         function renderClock() {
             const d = Math.floor(totalSeconds / 86400);
@@ -1430,22 +1526,26 @@
                 renderClock();
             }
         }, 1000);
-
     }
 
     // 3. Interaksi Kartu Kategori & Modal
     function initCategoryCards() {
+        const categoryMap = getCategoryMap();
         document.querySelectorAll('.cat-card').forEach((card) => {
             const img = card.querySelector('img');
             if (img) {
-                img.addEventListener('error', () => {
+                const handleCatImgErr = () => {
+                    if (img.dataset.fallbackApplied === '1') return;
+                    img.dataset.fallbackApplied = '1';
                     img.src = FALLBACK_IMG;
-                });
+                };
+                img.addEventListener('error', handleCatImgErr);
+                if (img.complete && img.naturalWidth === 0) handleCatImgErr();
             }
 
             const openHandler = () => {
                 const key = card.dataset.category;
-                const data = CATEGORY_DATA[key];
+                const data = categoryMap[key];
                 if (data) openModal(data);
             };
 
@@ -1470,25 +1570,34 @@
         const modalProducts = document.getElementById('modalProducts');
         const modalWaLink = document.getElementById('modalWaLink');
 
-        modalImg.src = item.image || FALLBACK_IMG;
-        modalImg.onerror = () => {
-            modalImg.src = FALLBACK_IMG;
-        };
+        if (modalImg) {
+            modalImg.dataset.fallbackApplied = '';
+            modalImg.src = item.image || FALLBACK_IMG;
+            modalImg.onerror = () => {
+                if (modalImg.dataset.fallbackApplied === '1') return;
+                modalImg.dataset.fallbackApplied = '1';
+                modalImg.src = FALLBACK_IMG;
+            };
+        }
 
-        modalBadge.textContent = item.badge || 'Amanmart';
-        modalTitle.textContent = item.title || '';
-        modalDesc.textContent = item.description || '';
+        if (modalBadge) modalBadge.textContent = item.badge || 'Amanmart';
+        if (modalTitle) modalTitle.textContent = item.title || '';
+        if (modalDesc) modalDesc.textContent = item.description || '';
 
-        modalProducts.innerHTML = '';
-        (item.products || []).forEach((prod) => {
-            const tag = document.createElement('span');
-            tag.textContent = prod;
-            modalProducts.appendChild(tag);
-        });
+        if (modalProducts) {
+            modalProducts.innerHTML = '';
+            (item.products || []).forEach((prod) => {
+                const tag = document.createElement('span');
+                tag.textContent = prod;
+                modalProducts.appendChild(tag);
+            });
+        }
 
-        const waNumber = document.body.dataset.wa || '628122535888';
-        const message = encodeURIComponent(`Halo Amanmart, saya ingin info lebih lanjut mengenai "${item.title}".`);
-        modalWaLink.href = `https://wa.me/${waNumber}?text=${message}`;
+        if (modalWaLink) {
+            const waNumber = document.body.dataset.wa || '628122535888';
+            const message = encodeURIComponent(`Halo Amanmart, saya ingin info lebih lanjut mengenai "${item.title}".`);
+            modalWaLink.href = `https://wa.me/${waNumber}?text=${message}`;
+        }
 
         modal.hidden = false;
         document.body.style.overflow = 'hidden';

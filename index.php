@@ -1,54 +1,22 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Konfigurasi Kredensial Super User (Dapat diubah sesuai kebutuhan)
-define('SUPERUSER_USERNAME', 'admin');
-define('SUPERUSER_PASS_PLAIN', 'amanmart123');
+require_once __DIR__ . '/config/auth.php';
+require_once __DIR__ . '/config/content-store.php';
 
 // Endpoint AJAX untuk Login & Logout Super User
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['action'])) {
-    header('Content-Type: application/json; charset=utf-8');
-    $action = (string)$_GET['action'];
+amanmart_handle_auth_request();
 
-    if ($action === 'admin_login') {
-        $rawInput = file_get_contents('php://input');
-        $data = is_string($rawInput) ? json_decode($rawInput, true) : null;
-        $username = isset($data['username']) ? trim((string)$data['username']) : '';
-        $password = isset($data['password']) ? (string)$data['password'] : '';
-
-        if ($username === SUPERUSER_USERNAME && hash_equals(SUPERUSER_PASS_PLAIN, $password)) {
-            $_SESSION['amanmart_is_superuser'] = true;
-            echo json_encode([
-                'success' => true,
-                'message' => 'Selamat datang, Super User! Mode Admin Katalog aktif.'
-            ]);
-        } else {
-            http_response_code(401);
-            echo json_encode([
-                'success' => false,
-                'message' => 'Username atau password Super User tidak valid.'
-            ]);
-        }
-        exit;
-    }
-
-    if ($action === 'admin_logout') {
-        unset($_SESSION['amanmart_is_superuser']);
-        echo json_encode([
-            'success' => true,
-            'message' => 'Berhasil keluar dari Mode Super User.'
-        ]);
-        exit;
-    }
-
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Aksi tidak dikenali.']);
-    exit;
-}
-
-$isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
+$isSuperUser = amanmart_is_superuser();
+$siteContent = amanmart_load_content();
+$promoSlides = $siteContent['promo_slides'] ?? [];
+$firstSlide  = $promoSlides[0] ?? [
+    'title'    => 'BELANJA HEMAT<br>DI AMANMART!',
+    'subtitle' => 'Diskon harian untuk kebutuhan pokok & produk segar pilihan.',
+    'image'    => 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=750&q=80',
+    'cta_text' => 'Lihat Promo!',
+    'cta_link' => 'promo-kategori.php'
+];
+$countdownData = $siteContent['countdown'] ?? [];
+$categoryCards = $siteContent['categories'] ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -70,7 +38,7 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
     <!-- Sticky/Fixed Navbar (Mengikuti Saat Scroll) -->
     <nav class="navbar" id="mainNavbar">
         <a href="#" class="logo">
-            <img src="assets/images/bg-toko.png" alt="Amanmart Logo">
+            <img src="assets/images/logo1.png" alt="Amanmart Logo">
         </a>
 
         <!-- Tombol Hamburger untuk versi HP -->
@@ -99,6 +67,37 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
         <div class="am-overlay"></div>
         <div class="am-spotlight"></div>
         <canvas id="am-particles" aria-hidden="true"></canvas>
+
+        <!-- Floating Produce Assets (4 Sayuran Kiri & 4 Buah Kanan) -->
+        <div class="am-produce-layer" aria-hidden="true">
+            <!-- 4 Sayuran di Sisi Kiri -->
+            <div class="am-produce-item am-left-1">
+                <img src="assets/images/aset1.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-left-2">
+                <img src="assets/images/aset2.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-left-3">
+                <img src="assets/images/aset3.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-left-4">
+                <img src="assets/images/aset4.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+
+            <!-- 4 Buah di Sisi Kanan -->
+            <div class="am-produce-item am-right-1">
+                <img src="assets/images/aset5.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-right-2">
+                <img src="assets/images/aset6.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-right-3">
+                <img src="assets/images/aset7.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+            <div class="am-produce-item am-right-4">
+                <img src="assets/images/aset8.png" alt="" decoding="async" draggable="false" onerror="this.style.display='none'">
+            </div>
+        </div>
 
         <!-- Main Centered Focal Area -->
         <div class="am-center">
@@ -137,16 +136,6 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
                     <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
             </button>
-
-            <div class="am-copy-wrap">
-                <button type="button" class="am-copy-btn" id="am-copy-section">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                    </svg>
-                    <span id="am-copy-label">Salin Kode &lt;section&gt;</span>
-                </button>
-            </div>
         </div>
 
         <!-- In-Section Modal Dialog -->
@@ -214,6 +203,9 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
 
     <!-- Floating Admin Toolbar (TERSEMBUNYI dari publik, hanya tampil jika Super User login) -->
     <div id="superUserFloatingBar" class="superuser-floating-bar" <?= $isSuperUser ? '' : 'hidden' ?>>
+        <a href="admin" class="floating-admin-btn" style="text-decoration:none;" title="Buka Dashboard Admin Lengkap (/admin)">
+            <span>Dashboard (/admin)</span>
+        </a>
         <button type="button" id="openAdminPanelBtn" class="floating-admin-btn" title="Buka Admin Panel Katalog (Super User)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
@@ -406,48 +398,57 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
                 <!-- Left Banner Slider -->
                 <div class="promo-banner-card" id="promoBanner">
                     <div class="promo-slide-content">
-                        <h1 class="promo-headline" id="promoTitle">BELANJA HEMAT<br>DI AMANMART!</h1>
-                        <p class="promo-subtext" id="promoSubtitle">Diskon harian untuk kebutuhan pokok & produk segar pilihan.</p>
-                        <a href="promo-kategori.php" class="btn-white-pill" id="heroPromoBtn">Lihat Promo!</a>
+                        <?php
+                        $slideTitleLines = array_map(
+                            static fn(string $line): string => htmlspecialchars($line, ENT_QUOTES, 'UTF-8'),
+                            explode('<br>', (string)($firstSlide['title'] ?? 'BELANJA HEMAT<br>DI AMANMART!'))
+                        );
+                        ?>
+                        <h1 class="promo-headline" id="promoTitle"><?= implode('<br>', $slideTitleLines); ?></h1>
+                        <p class="promo-subtext" id="promoSubtitle"><?= htmlspecialchars((string)($firstSlide['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+                        <a href="<?= htmlspecialchars((string)($firstSlide['cta_link'] ?? 'promo-kategori.php'), ENT_QUOTES, 'UTF-8'); ?>" class="btn-white-pill" id="heroPromoBtn">
+                            <?= htmlspecialchars((string)($firstSlide['cta_text'] ?? 'Lihat Promo!'), ENT_QUOTES, 'UTF-8'); ?>
+                        </a>
                     </div>
 
                     <div class="promo-visual">
-                        <img id="promoImg" src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=750&q=80" alt="Belanja Hemat Amanmart">
+                        <img id="promoImg" src="<?= htmlspecialchars((string)($firstSlide['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="Belanja Hemat Amanmart">
                     </div>
 
                     <!-- Slider Dots -->
                     <div class="banner-dots" id="bannerDots" role="tablist" aria-label="Slide Promo">
-                        <button type="button" class="b-dot active" data-slide="0" aria-label="Slide 1"></button>
-                        <button type="button" class="b-dot" data-slide="1" aria-label="Slide 2"></button>
-                        <button type="button" class="b-dot" data-slide="2" aria-label="Slide 3"></button>
-                        <button type="button" class="b-dot" data-slide="3" aria-label="Slide 4"></button>
+                        <?php foreach ($promoSlides as $sIdx => $slideItem): ?>
+                        <button type="button" class="b-dot<?= $sIdx === 0 ? ' active' : ''; ?>" data-slide="<?= (int)$sIdx; ?>" aria-label="Slide <?= (int)($sIdx + 1); ?>"></button>
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
                 <!-- Right Dark Countdown Card -->
                 <aside class="countdown-card" aria-label="Hitung Mundur Promo">
-                    <h2 class="cd-title">AMBIL PROMO NYA!!!</h2>
+                    <h2 class="cd-title"><?= htmlspecialchars((string)($countdownData['title'] ?? 'AMBIL PROMO NYA!!!'), ENT_QUOTES, 'UTF-8'); ?></h2>
 
                     <div class="cd-timer-row" id="countdownTimer">
                         <div class="cd-unit">
-                            <div class="cd-box" id="cdDays">1</div>
+                            <div class="cd-box" id="cdDays"><?= (int)($countdownData['days'] ?? 1); ?></div>
                             <span class="cd-label">Hari</span>
                         </div>
                         <span class="cd-colon">:</span>
                         <div class="cd-unit">
-                            <div class="cd-box" id="cdHours">15</div>
+                            <div class="cd-box" id="cdHours"><?= str_pad((string)(int)($countdownData['hours'] ?? 15), 2, '0', STR_PAD_LEFT); ?></div>
                             <span class="cd-label">Jam</span>
                         </div>
                         <span class="cd-colon">:</span>
                         <div class="cd-unit">
-                            <div class="cd-box" id="cdMinutes">30</div>
+                            <div class="cd-box" id="cdMinutes"><?= str_pad((string)(int)($countdownData['minutes'] ?? 30), 2, '0', STR_PAD_LEFT); ?></div>
                             <span class="cd-label">Menit</span>
                         </div>
                     </div>
 
-                    <p class="cd-subtitle">DAPATKAN DISKONYA!!</p>
+                    <p class="cd-subtitle"><?= htmlspecialchars((string)($countdownData['subtitle'] ?? 'DAPATKAN DISKONYA!!'), ENT_QUOTES, 'UTF-8'); ?></p>
 
-                    <a href="promo-kategori.php" class="btn-orange-pill" id="claimPromoBtn">COBA SEKARANG</a>
+                    <a href="<?= htmlspecialchars((string)($countdownData['cta_link'] ?? 'promo-kategori.php'), ENT_QUOTES, 'UTF-8'); ?>" class="btn-orange-pill" id="claimPromoBtn">
+                        <?= htmlspecialchars((string)($countdownData['cta_text'] ?? 'COBA SEKARANG'), ENT_QUOTES, 'UTF-8'); ?>
+                    </a>
                 </aside>
             </section>
 
@@ -459,53 +460,18 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
                 </div>
 
                 <div class="categories-grid" id="categoriesGrid">
-                    <!-- Food -->
-                    <article class="cat-card" data-category="food" tabindex="0" role="button">
-                        <div class="cat-top theme-green">
-                            <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80" alt="Food - Makanan & Bahan Pokok">
+                    <?php foreach ($categoryCards as $cat): ?>
+                    <article class="cat-card" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button">
+                        <div class="cat-top <?= htmlspecialchars((string)($cat['theme'] ?? 'theme-green'), ENT_QUOTES, 'UTF-8'); ?>">
+                            <img src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                         </div>
                         <div class="cat-bottom">
-                            <h3>Food</h3>
-                            <p>Makanan &amp; Bahan Pokok</p>
+                            <h3><?= htmlspecialchars((string)($cat['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
+                            <p><?= htmlspecialchars((string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
                             <span class="btn-lihat">Lihat &rarr;</span>
                         </div>
                     </article>
-
-                    <!-- Fresh -->
-                    <article class="cat-card" data-category="fresh" tabindex="0" role="button">
-                        <div class="cat-top theme-emerald">
-                            <img src="https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=600&q=80" alt="Fresh - Bahan Segar Pilihan">
-                        </div>
-                        <div class="cat-bottom">
-                            <h3>Fresh</h3>
-                            <p>Bahan Segar Pilihan</p>
-                            <span class="btn-lihat">Lihat &rarr;</span>
-                        </div>
-                    </article>
-
-                    <!-- Snack -->
-                    <article class="cat-card" data-category="snack" tabindex="0" role="button">
-                        <div class="cat-top theme-orange">
-                            <img src="https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=600&q=80" alt="Snack - Camilan & Makanan Ringan">
-                        </div>
-                        <div class="cat-bottom">
-                            <h3>Snack</h3>
-                            <p>Camilan &amp; Makanan Ringan</p>
-                            <span class="btn-lihat">Lihat &rarr;</span>
-                        </div>
-                    </article>
-
-                    <!-- Household -->
-                    <article class="cat-card" data-category="household" tabindex="0" role="button">
-                        <div class="cat-top theme-teal">
-                            <img src="https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=600&q=80" alt="Household - Kebutuhan Rumah Tangga">
-                        </div>
-                        <div class="cat-bottom">
-                            <h3>Household</h3>
-                            <p>Kebutuhan Rumah Tangga</p>
-                            <span class="btn-lihat">Lihat &rarr;</span>
-                        </div>
-                    </article>
+                    <?php endforeach; ?>
                 </div>
             </section>
 
@@ -531,8 +497,6 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
         </div>
     </div>
 
-    <script src="config/app.js"></script>
-
     <!-- Script Navbar Section 1 (Fixed Sticky Scroll + Mobile Drawer) -->
     <script>
         (() => {
@@ -555,15 +519,23 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
             }
 
             if (navbar) {
+                let isScrolled = null;
+                let scrollRaf = null;
+                const applyScrollState = () => {
+                    scrollRaf = null;
+                    const nextScrolled = window.scrollY > 40;
+                    if (nextScrolled !== isScrolled) {
+                        isScrolled = nextScrolled;
+                        navbar.classList.toggle('scrolled', isScrolled);
+                    }
+                };
                 const handleNavbarScroll = () => {
-                    if (window.scrollY > 40) {
-                        navbar.classList.add('scrolled');
-                    } else {
-                        navbar.classList.remove('scrolled');
+                    if (scrollRaf === null) {
+                        scrollRaf = window.requestAnimationFrame(applyScrollState);
                     }
                 };
                 window.addEventListener('scroll', handleNavbarScroll, { passive: true });
-                handleNavbarScroll();
+                applyScrollState();
             }
         })();
     </script>
@@ -627,16 +599,22 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
 
             // 4. Interactive Modals
             function openModal(type) {
+                if (!modal || !modalContent) return;
                 if (type === 'contact') {
                     modalContent.innerHTML = '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#d1ebd5;color:#144728;font-size:11px;font-weight:800;">Layanan Pelanggan</span><h3 style="font-size:1.35rem;font-weight:900;margin-top:10px;color:#113b21;">Hubungi Amanmart</h3><p style="font-size:0.84rem;color:#4b6355;margin-top:4px;line-height:1.5;">Tanyakan ketersediaan produk halal, pesanan grosir, atau kemitraan UMKM.</p><form id="am-contact-form" style="margin-top:14px;"><input class="am-input" type="text" required placeholder="Nama Lengkap" /><input class="am-input" type="tel" required placeholder="Nomor WhatsApp (08xx...)" /><textarea class="am-input" rows="3" required placeholder="Pesan Anda..."></textarea><button type="submit" style="margin-top:14px;width:100%;padding:0.85rem;border:none;border-radius:999px;background:#1e8242;color:#fff;font-family:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Kirim Pesan Sekarang &rarr;</button></form>';
                     const form = modalContent.querySelector('#am-contact-form');
-                    form.addEventListener('submit', function (ev) {
-                        ev.preventDefault();
-                        modalContent.innerHTML = '<div style="text-align:center;padding:1.25rem 0;"><div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#d1ebd5;color:#1e8242;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;">&#10003;</div><h3 style="font-size:1.2rem;font-weight:900;color:#113b21;">Pesan Terkirim!</h3><p style="font-size:0.85rem;color:#4b6355;margin-top:6px;">Terima kasih, tim Amanmart akan segera menghubungi WhatsApp Anda.</p></div>';
-                    });
+                    if (form) {
+                        form.addEventListener('submit', function (ev) {
+                            ev.preventDefault();
+                            modalContent.innerHTML = '<div style="text-align:center;padding:1.25rem 0;"><div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#d1ebd5;color:#1e8242;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;">&#10003;</div><h3 style="font-size:1.2rem;font-weight:900;color:#113b21;">Pesan Terkirim!</h3><p style="font-size:0.85rem;color:#4b6355;margin-top:6px;">Terima kasih, tim Amanmart akan segera menghubungi WhatsApp Anda.</p></div>';
+                        });
+                    }
                 } else {
                     modalContent.innerHTML = '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#d1ebd5;color:#144728;font-size:11px;font-weight:800;">Selamat Datang di Amanmart</span><h3 style="font-size:1.35rem;font-weight:900;margin-top:10px;color:#113b21;">Belanja Hemat &amp; 100% Halal</h3><p style="font-size:0.84rem;color:#4b6355;margin-top:6px;line-height:1.55;">Temukan kebutuhan pokok, produk segar harian, dan produk UMKM lokal pilihan dengan standar kehalalan terjamin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;"><div style="padding:12px;border-radius:14px;background:#f2f9f4;border:1px solid #d5eadb;"><strong style="display:block;font-size:0.85rem;color:#144728;">Katalog Promo</strong><span style="font-size:0.75rem;color:#4b6355;">Hemat hingga 25% tiap akhir pekan</span></div><div style="padding:12px;border-radius:14px;background:#f2f9f4;border:1px solid #d5eadb;"><strong style="display:block;font-size:0.85rem;color:#144728;">Jam Operasional</strong><span style="font-size:0.75rem;color:#4b6355;">Setiap hari 07.00 – 22.00 WIB</span></div></div><button type="button" id="am-modal-go-contact" style="margin-top:16px;width:100%;padding:0.85rem;border:none;border-radius:999px;background:#1e8242;color:#fff;font-family:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Hubungi Gerai Kami &rarr;</button>';
-                    modalContent.querySelector('#am-modal-go-contact').addEventListener('click', function () { openModal('contact'); });
+                    const goContactBtn = modalContent.querySelector('#am-modal-go-contact');
+                    if (goContactBtn) {
+                        goContactBtn.addEventListener('click', function () { openModal('contact'); });
+                    }
                 }
                 modal.classList.add('active');
             }
@@ -645,59 +623,46 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
                 trigger.addEventListener('click', function () { openModal(trigger.getAttribute('data-am-modal')); });
             });
 
-            modalClose.addEventListener('click', function () { modal.classList.remove('active'); });
-
-            modal.addEventListener('click', function (e) {
-                if (e.target === modal) modal.classList.remove('active');
-            });
-
-            // 5. One-Click Copy Single <section> Code
-            const copyBtn = hero.querySelector('#am-copy-section');
-            const copyLabel = hero.querySelector('#am-copy-label');
-            if (copyBtn) {
-                copyBtn.addEventListener('click', function () {
-                    const clone = hero.cloneNode(true);
-                    const copyWrap = clone.querySelector('.am-copy-wrap');
-                    if (copyWrap) copyWrap.remove();
-                    const modalEl = clone.querySelector('#am-modal');
-                    if (modalEl) modalEl.classList.remove('active');
-                    const temp = document.createElement('textarea');
-                    temp.value = clone.outerHTML;
-                    document.body.appendChild(temp);
-                    temp.select();
-                    try { document.execCommand('copy'); } catch (err) { console.warn('Copy failed:', err); }
-                    document.body.removeChild(temp);
-                    copyLabel.textContent = 'Tersalin!';
-                    setTimeout(function () { copyLabel.textContent = 'Salin Kode &lt;section&gt;'; }, 2200);
+            if (modalClose && modal) {
+                modalClose.addEventListener('click', function () { modal.classList.remove('active'); });
+                modal.addEventListener('click', function (e) {
+                    if (e.target === modal) modal.classList.remove('active');
                 });
             }
 
             // 6. Ambient Light Dust Particles (Canvas)
             const canvas = hero.querySelector('#am-particles');
-            const ctx = canvas.getContext('2d');
-            let particles = [];
-            function resizeCanvas() { canvas.width = hero.offsetWidth; canvas.height = hero.offsetHeight; }
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-            for (let i = 0; i < 28; i++) {
-                particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 0.6, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, alpha: Math.random() * 0.45 + 0.15 });
+            const ctx = canvas ? canvas.getContext('2d') : null;
+            if (canvas && ctx) {
+                let particles = [];
+                function resizeCanvas() { canvas.width = hero.offsetWidth; canvas.height = hero.offsetHeight; }
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+                for (let i = 0; i < 28; i++) {
+                    particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 0.6, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, alpha: Math.random() * 0.45 + 0.15 });
+                }
+                function animateParticles() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    particles.forEach(function (p) {
+                        p.x += p.vx; p.y += p.vy;
+                        if (p.y < -10) p.y = canvas.height + 10;
+                        if (p.x < -10) p.x = canvas.width + 10;
+                        if (p.x > canvas.width + 10) p.x = -10;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(187, 247, 208, ' + p.alpha + ')';
+                        ctx.fill();
+                    });
+                    requestAnimationFrame(animateParticles);
+                }
+                animateParticles();
             }
-            function animateParticles() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                particles.forEach(function (p) {
-                    p.x += p.vx; p.y += p.vy;
-                    if (p.y < -10) p.y = canvas.height + 10;
-                    if (p.x < -10) p.x = canvas.width + 10;
-                    if (p.x > canvas.width + 10) p.x = -10;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(187, 247, 208, ' + p.alpha + ')';
-                    ctx.fill();
-                });
-                requestAnimationFrame(animateParticles);
-            }
-            animateParticles();
         })();
+    </script>
+
+    <!-- Data Konten Dinamis dari Dashboard Admin (/admin) -->
+    <script>
+        window.__AMANMART_CONTENT__ = <?= json_encode($siteContent, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 
     <!-- Script Section 2: Catalog Engine & Super User Admin Panel -->

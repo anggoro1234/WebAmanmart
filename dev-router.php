@@ -55,10 +55,15 @@ if ($uri === '/__livereload') {
     exit;
 }
 
-// 2. Layani File Statis (CSS, JS, Gambar) secara langsung
-$requestedFile = $rootDir . $uri;
-if ($uri !== '/' && is_file($requestedFile) && pathinfo($requestedFile, PATHINFO_EXTENSION) !== 'php') {
-    return false;
+// 2. Routing Friendly URL (/admin, /admin/, /admin.php)
+if ($uri === '/admin' || $uri === '/admin/' || $uri === '/admin.php') {
+    $requestedFile = $rootDir . DIRECTORY_SEPARATOR . 'admin.php';
+} else {
+    // Layani File Statis (CSS, JS, Gambar) secara langsung
+    $requestedFile = $rootDir . $uri;
+    if ($uri !== '/' && is_file($requestedFile) && pathinfo($requestedFile, PATHINFO_EXTENSION) !== 'php') {
+        return false;
+    }
 }
 
 // 3. Tentukan File PHP Target
@@ -69,8 +74,8 @@ if (!is_file($targetPhp)) {
     exit;
 }
 
-// Untuk request POST/AJAX (seperti login Super User), jalankan langsung tanpa injeksi script
-if ($_SERVER['REQUEST_METHOD'] !== 'GET' || isset($_GET['action'])) {
+// Untuk request POST/AJAX atau API JSON, jalankan langsung tanpa injeksi script
+if ($_SERVER['REQUEST_METHOD'] !== 'GET' || isset($_GET['action']) || strpos($uri, '/api/') === 0) {
     require $targetPhp;
     exit;
 }
