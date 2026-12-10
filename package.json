@@ -1,0 +1,9 @@
+{
+  "name": "web-amanmart",
+  "version": "1.0.0",
+  "description": "Amanmart Website with Live Reload Dev Server",
+  "scripts": {
+    "dev": "node dev.js",
+    "start": "php -S localhost:8000 dev-router.php"
+  }
+}

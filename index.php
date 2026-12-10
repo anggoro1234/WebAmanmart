@@ -60,7 +60,7 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
     <!-- Import Font Nunito Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <!-- Import CSS -->
     <link rel="stylesheet" href="assets/css/style.css">
@@ -90,18 +90,76 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
         </ul>
     </nav>
 
-    <!-- Area Hero Image (Section 1) -->
-    <section class="hero" id="home">
-        <div class="overlay"></div>
-        <div class="content">
-            <!-- Teks Tengah -->
-            <div class="hero-text">
-                <h1>AMANMART</h1>
-                <p>Loremimsuo</p>
-                <a href="#katalog" class="btn-cta">SELANJUTNYA</a>
+    <!-- =====================================================================
+         MULAI SECTION 1: AMANMART HERO (REVISI INTERAKTIF)
+         Background: foto toko asli (bg-toko.png)
+         ===================================================================== -->
+    <section id="amanmart-hero" class="am-hero" aria-label="Amanmart Hero Banner">
+        <!-- Atmospheric Color Overlay, Cursor Spotlight & Ambient Canvas -->
+        <div class="am-overlay"></div>
+        <div class="am-spotlight"></div>
+        <canvas id="am-particles" aria-hidden="true"></canvas>
+
+        <!-- Main Centered Focal Area -->
+        <div class="am-center">
+            <div class="am-status-pill">
+                <span class="am-status-dot"></span>
+                <span>Assalamu'alaikum • Buka Hari Ini 07.00 – 22.00 WIB</span>
+            </div>
+
+            <div class="am-title-wrap">
+                <h1 class="am-title" id="am-title">AMANMART</h1>
+            </div>
+
+            <p class="am-subtitle">
+                Belanja Kebutuhan Harian Keluarga — <strong>Segar, Lengkap &amp; Terjamin Halal</strong> dengan Harga Bersahabat.
+            </p>
+
+            <div class="am-cta-group">
+                <button type="button" class="am-btn-next" data-am-modal="explore">
+                    <span>SELANJUTNYA</span>
+                    <span class="am-arrow">→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="am-bottom-bar">
+            <div class="am-theme-switcher" role="group" aria-label="Mode Pencahayaan Gerai">
+                <button type="button" class="am-theme-btn active" data-am-theme="gerai">Gerai Asli</button>
+                <button type="button" class="am-theme-btn" data-am-theme="pagi">Segar Pagi</button>
+                <button type="button" class="am-theme-btn" data-am-theme="malam">Belanja Malam</button>
+            </div>
+
+            <button type="button" class="am-scroll-cue" data-am-modal="explore" aria-label="Scroll ke bawah">
+                <span>SCROLL KE BAWAH</span>
+                <svg class="am-scroll-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+
+            <div class="am-copy-wrap">
+                <button type="button" class="am-copy-btn" id="am-copy-section">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span id="am-copy-label">Salin Kode &lt;section&gt;</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- In-Section Modal Dialog -->
+        <div class="am-modal-backdrop" id="am-modal" role="dialog" aria-modal="true">
+            <div class="am-modal-card">
+                <button type="button" class="am-modal-close" id="am-modal-close" aria-label="Tutup">✕</button>
+                <div id="am-modal-content"></div>
             </div>
         </div>
     </section>
+    <!-- =====================================================================
+         AKHIR SECTION 1: AMANMART HERO
+         ===================================================================== -->
 
     <!-- ==================================================== -->
     <!-- SECTION 2: EXPLORE KATALOG KAMI (Reference Design)   -->
@@ -507,6 +565,138 @@ $isSuperUser = !empty($_SESSION['amanmart_is_superuser']);
                 window.addEventListener('scroll', handleNavbarScroll, { passive: true });
                 handleNavbarScroll();
             }
+        })();
+    </script>
+
+    <!-- Script Amanmart Hero Interaktif (Section 1 Revisi) -->
+    <script>
+        (function () {
+            'use strict';
+
+            const hero = document.getElementById('amanmart-hero');
+            if (!hero) return;
+
+            const title = hero.querySelector('#am-title');
+            const modal = hero.querySelector('#am-modal');
+            const modalContent = hero.querySelector('#am-modal-content');
+            const modalClose = hero.querySelector('#am-modal-close');
+
+            // 1. Cursor Spotlight + Subtle 3D Parallax
+            hero.addEventListener('mousemove', function (e) {
+                const rect = hero.getBoundingClientRect();
+                const relX = e.clientX - rect.left;
+                const relY = e.clientY - rect.top;
+                hero.style.setProperty('--mx', relX + 'px');
+                hero.style.setProperty('--my', relY + 'px');
+                if (window.innerWidth > 768 && title) {
+                    const normX = (relX / rect.width - 0.5);
+                    const normY = (relY / rect.height - 0.5);
+                    title.style.transform = 'rotateX(' + (normY * -8) + 'deg) rotateY(' + (normX * 10) + 'deg)';
+                }
+            }, { passive: true });
+
+            hero.addEventListener('mouseleave', function () {
+                if (title) title.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            });
+
+            // 2. Atmosphere Switcher
+            hero.querySelectorAll('.am-theme-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    hero.querySelectorAll('.am-theme-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const theme = btn.getAttribute('data-am-theme');
+                    if (theme === 'gerai') { hero.removeAttribute('data-theme'); }
+                    else { hero.setAttribute('data-theme', theme); }
+                });
+            });
+
+            // 3. Hotspot Click Toggle
+            hero.querySelectorAll('.am-pin').forEach(function (pin) {
+                pin.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const parent = pin.closest('.am-hotspot');
+                    const wasOpen = parent.classList.contains('open');
+                    hero.querySelectorAll('.am-hotspot').forEach(h => h.classList.remove('open'));
+                    if (!wasOpen) parent.classList.add('open');
+                });
+            });
+
+            hero.addEventListener('click', function () {
+                hero.querySelectorAll('.am-hotspot').forEach(h => h.classList.remove('open'));
+            });
+
+            // 4. Interactive Modals
+            function openModal(type) {
+                if (type === 'contact') {
+                    modalContent.innerHTML = '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#d1ebd5;color:#144728;font-size:11px;font-weight:800;">Layanan Pelanggan</span><h3 style="font-size:1.35rem;font-weight:900;margin-top:10px;color:#113b21;">Hubungi Amanmart</h3><p style="font-size:0.84rem;color:#4b6355;margin-top:4px;line-height:1.5;">Tanyakan ketersediaan produk halal, pesanan grosir, atau kemitraan UMKM.</p><form id="am-contact-form" style="margin-top:14px;"><input class="am-input" type="text" required placeholder="Nama Lengkap" /><input class="am-input" type="tel" required placeholder="Nomor WhatsApp (08xx...)" /><textarea class="am-input" rows="3" required placeholder="Pesan Anda..."></textarea><button type="submit" style="margin-top:14px;width:100%;padding:0.85rem;border:none;border-radius:999px;background:#1e8242;color:#fff;font-family:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Kirim Pesan Sekarang &rarr;</button></form>';
+                    const form = modalContent.querySelector('#am-contact-form');
+                    form.addEventListener('submit', function (ev) {
+                        ev.preventDefault();
+                        modalContent.innerHTML = '<div style="text-align:center;padding:1.25rem 0;"><div style="width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:#d1ebd5;color:#1e8242;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:900;">&#10003;</div><h3 style="font-size:1.2rem;font-weight:900;color:#113b21;">Pesan Terkirim!</h3><p style="font-size:0.85rem;color:#4b6355;margin-top:6px;">Terima kasih, tim Amanmart akan segera menghubungi WhatsApp Anda.</p></div>';
+                    });
+                } else {
+                    modalContent.innerHTML = '<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:#d1ebd5;color:#144728;font-size:11px;font-weight:800;">Selamat Datang di Amanmart</span><h3 style="font-size:1.35rem;font-weight:900;margin-top:10px;color:#113b21;">Belanja Hemat &amp; 100% Halal</h3><p style="font-size:0.84rem;color:#4b6355;margin-top:6px;line-height:1.55;">Temukan kebutuhan pokok, produk segar harian, dan produk UMKM lokal pilihan dengan standar kehalalan terjamin.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;"><div style="padding:12px;border-radius:14px;background:#f2f9f4;border:1px solid #d5eadb;"><strong style="display:block;font-size:0.85rem;color:#144728;">Katalog Promo</strong><span style="font-size:0.75rem;color:#4b6355;">Hemat hingga 25% tiap akhir pekan</span></div><div style="padding:12px;border-radius:14px;background:#f2f9f4;border:1px solid #d5eadb;"><strong style="display:block;font-size:0.85rem;color:#144728;">Jam Operasional</strong><span style="font-size:0.75rem;color:#4b6355;">Setiap hari 07.00 – 22.00 WIB</span></div></div><button type="button" id="am-modal-go-contact" style="margin-top:16px;width:100%;padding:0.85rem;border:none;border-radius:999px;background:#1e8242;color:#fff;font-family:inherit;font-weight:800;font-size:0.88rem;cursor:pointer;">Hubungi Gerai Kami &rarr;</button>';
+                    modalContent.querySelector('#am-modal-go-contact').addEventListener('click', function () { openModal('contact'); });
+                }
+                modal.classList.add('active');
+            }
+
+            hero.querySelectorAll('[data-am-modal]').forEach(function (trigger) {
+                trigger.addEventListener('click', function () { openModal(trigger.getAttribute('data-am-modal')); });
+            });
+
+            modalClose.addEventListener('click', function () { modal.classList.remove('active'); });
+
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) modal.classList.remove('active');
+            });
+
+            // 5. One-Click Copy Single <section> Code
+            const copyBtn = hero.querySelector('#am-copy-section');
+            const copyLabel = hero.querySelector('#am-copy-label');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    const clone = hero.cloneNode(true);
+                    const copyWrap = clone.querySelector('.am-copy-wrap');
+                    if (copyWrap) copyWrap.remove();
+                    const modalEl = clone.querySelector('#am-modal');
+                    if (modalEl) modalEl.classList.remove('active');
+                    const temp = document.createElement('textarea');
+                    temp.value = clone.outerHTML;
+                    document.body.appendChild(temp);
+                    temp.select();
+                    try { document.execCommand('copy'); } catch (err) { console.warn('Copy failed:', err); }
+                    document.body.removeChild(temp);
+                    copyLabel.textContent = 'Tersalin!';
+                    setTimeout(function () { copyLabel.textContent = 'Salin Kode &lt;section&gt;'; }, 2200);
+                });
+            }
+
+            // 6. Ambient Light Dust Particles (Canvas)
+            const canvas = hero.querySelector('#am-particles');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            function resizeCanvas() { canvas.width = hero.offsetWidth; canvas.height = hero.offsetHeight; }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            for (let i = 0; i < 28; i++) {
+                particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 0.6, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, alpha: Math.random() * 0.45 + 0.15 });
+            }
+            function animateParticles() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(function (p) {
+                    p.x += p.vx; p.y += p.vy;
+                    if (p.y < -10) p.y = canvas.height + 10;
+                    if (p.x < -10) p.x = canvas.width + 10;
+                    if (p.x > canvas.width + 10) p.x = -10;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(187, 247, 208, ' + p.alpha + ')';
+                    ctx.fill();
+                });
+                requestAnimationFrame(animateParticles);
+            }
+            animateParticles();
         })();
     </script>
 
