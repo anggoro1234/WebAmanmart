@@ -1425,6 +1425,10 @@
             }
 
             const openHandler = () => {
+                if (card.dataset.skipNextClick === '1') {
+                    card.dataset.skipNextClick = '';
+                    return;
+                }
                 const key = card.dataset.category;
                 const data = categoryMap[key];
                 if (data) openModal(data);
@@ -2158,4 +2162,218 @@
     }
 
     document.addEventListener('DOMContentLoaded', initArticlesSection);
+})();
+
+/**
+ * Amanmart Section About Us (Setelah Beranda Awal #amanmart-hero)
+ * - Interactive Tab Switcher (Profil Kami, Visi & Misi, Jaminan Halal)
+ * - 3D Tilt Parallax & Glare pada Banner_Amanmart.png
+ * - Animated Number Counter via IntersectionObserver
+ * - Ambient Floating Particles Canvas
+ */
+(() => {
+    'use strict';
+
+    function initAmanmartAboutSection() {
+        const section = document.getElementById('about');
+        if (!section) return;
+
+        // 1. Interactive Tab Switcher
+        const tabButtons = section.querySelectorAll('.am-about-tab');
+        const tabContent = document.getElementById('amAboutTabContent');
+        const initialProfilHtml = tabContent ? tabContent.innerHTML : '';
+
+        const tabData = {
+            profil: initialProfilHtml || `
+                <p>
+                    <strong>Amanmart</strong> hadir sebagai jaringan ritel modern terpercaya yang berkomitmen menyediakan kebutuhan sehari-hari keluarga Indonesia dengan jaminan kehalalan produk, kualitas terbaik, dan harga yang tetap bersahabat di kantong.
+                </p>
+            `,
+            visimisi: `
+                <ul>
+                    <li>Menjadi pelopor ritel halal modern yang paling mudah dijangkau masyarakat luas.</li>
+                    <li>Menghadirkan pengalaman belanja bersih, ramah, dan transparan di setiap gerai.</li>
+                    <li>Memberdayakan produk UMKM lokal halal agar tumbuh bersama ekosistem ritel nasional.</li>
+                </ul>
+            `,
+            keunggulan: `
+                <ul>
+                    <li><strong>Kurasi Ketat:</strong> Seluruh produk melewati verifikasi sertifikasi halal resmi.</li>
+                    <li><strong>Harga Hemat Harian:</strong> Promo rutin dan harga kompetitif untuk belanja bulanan.</li>
+                    <li><strong>Pelayanan Ramah:</strong> Staf terlatih dengan senyum tulus siap membantu kebutuhan Anda.</li>
+                </ul>
+            `
+        };
+
+        tabButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const key = btn.dataset.amAboutTab;
+                if (!tabData[key] || !tabContent) return;
+
+                tabButtons.forEach((b) => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-selected', 'false');
+                });
+                btn.classList.add('active');
+                btn.setAttribute('aria-selected', 'true');
+
+                tabContent.style.opacity = '0';
+                tabContent.style.transform = 'translateY(8px)';
+
+                setTimeout(() => {
+                    tabContent.innerHTML = tabData[key];
+                    tabContent.style.opacity = '1';
+                    tabContent.style.transform = 'translateY(0)';
+                }, 170);
+            });
+        });
+
+        // 2. 3D Tilt Parallax & Glare pada Banner_Amanmart.png
+        const tiltContainer = document.getElementById('amAboutTiltContainer');
+        const tiltCard = document.getElementById('amAboutTiltCard');
+        const glare = document.getElementById('amAboutGlare');
+
+        if (tiltContainer && tiltCard && glare) {
+            const handleTilt = (clientX, clientY) => {
+                const rect = tiltCard.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -8;
+                const rotateY = ((x - centerX) / centerX) * 8;
+
+                tiltCard.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.018)`;
+                glare.style.opacity = '1';
+                glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.28), transparent 65%)`;
+            };
+
+            const resetTilt = () => {
+                tiltCard.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+                glare.style.opacity = '0';
+            };
+
+            tiltCard.addEventListener('mousemove', (e) => handleTilt(e.clientX, e.clientY));
+            tiltCard.addEventListener('touchmove', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    handleTilt(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+            tiltCard.addEventListener('mouseleave', resetTilt);
+            tiltCard.addEventListener('touchend', resetTilt);
+        }
+
+        // 3. Animated Number Counter (Scroll-Triggered)
+        const counters = section.querySelectorAll('.am-about-stat-num');
+        const duration = 1500;
+
+        const runCounter = (el) => {
+            const target = Number(el.getAttribute('data-target') || 0);
+            const suffix = el.getAttribute('data-suffix') || '';
+            const startTime = performance.now();
+
+            const tick = (now) => {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 4);
+                const current = Math.floor(eased * target);
+                el.textContent = current.toLocaleString('id-ID') + suffix;
+                if (progress < 1) {
+                    window.requestAnimationFrame(tick);
+                } else {
+                    el.textContent = target.toLocaleString('id-ID') + suffix;
+                }
+            };
+            window.requestAnimationFrame(tick);
+        };
+
+        if ('IntersectionObserver' in window) {
+            const counterObserver = new IntersectionObserver(
+                (entries, obs) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            runCounter(entry.target);
+                            obs.unobserve(entry.target);
+                        }
+                    });
+                },
+                { threshold: 0.3 }
+            );
+            counters.forEach((c) => counterObserver.observe(c));
+        } else {
+            counters.forEach(runCounter);
+        }
+
+        // 4. Ambient Floating Particles Canvas (Auto-paused saat di luar viewport)
+        const canvas = document.getElementById('amAboutParticles');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        if (canvas && ctx) {
+            let particles = [];
+            let isSectionVisible = true;
+
+            const resize = () => {
+                canvas.width = section.offsetWidth;
+                canvas.height = section.offsetHeight;
+            };
+            resize();
+            window.addEventListener('resize', resize, { passive: true });
+
+            for (let i = 0; i < 30; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2.4 + 0.9,
+                    dx: (Math.random() - 0.5) * 0.42,
+                    dy: (Math.random() - 0.5) * 0.42,
+                    alpha: Math.random() * 0.48 + 0.14
+                });
+            }
+
+            if ('IntersectionObserver' in window) {
+                const visObs = new IntersectionObserver(
+                    (entries) => {
+                        isSectionVisible = entries.some((e) => e.isIntersecting);
+                    },
+                    { threshold: 0.02 }
+                );
+                visObs.observe(section);
+            }
+
+            const animate = () => {
+                if (isSectionVisible) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    particles.forEach((p) => {
+                        p.x += p.dx;
+                        p.y += p.dy;
+                        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+                        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(36, 147, 63, ${(p.alpha * 0.45).toFixed(2)})`;
+                        ctx.fill();
+                    });
+                }
+                window.requestAnimationFrame(animate);
+            };
+            animate();
+        }
+
+        // 5. Interactive Toast on Jelajahi Gerai CTA
+        const exploreBtn = document.getElementById('amAboutExploreBtn');
+        exploreBtn?.addEventListener('click', () => {
+            const toastWrap = document.getElementById('catalogToastContainer');
+            if (!toastWrap) return;
+            const toast = document.createElement('div');
+            toast.className = 'catalog-toast';
+            toast.textContent = 'Selamat datang di Amanmart — Pilihan Aman Belanja Halal & Terjangkau!';
+            toastWrap.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', initAmanmartAboutSection);
 })();

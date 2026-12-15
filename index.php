@@ -31,7 +31,17 @@ $articleItems  = $siteContent['articles'] ?? [];
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <!-- Import CSS -->
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/assets/css/style.css'); ?>">
+
+    <!-- Import Map tunggal untuk Three.js 3D Product Showcase (Kategori Unggulan Fresh) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+            }
+        }
+    </script>
 </head>
 <body>
 
@@ -52,7 +62,7 @@ $articleItems  = $siteContent['articles'] ?? [];
         <ul class="nav-links" id="nav-links">
             <li><a href="#">Home</a></li>
             <li><a href="#katalog">Katalog</a></li>
-            <li><a href="#">About</a></li>
+            <li><a href="#about">About</a></li>
             <li><a href="#article">Article</a></li>
             <li><a href="https://wa.me/628122535888" target="_blank" rel="noopener noreferrer" class="btn-contact">Contact Us!</a></li>
         </ul>
@@ -148,6 +158,88 @@ $articleItems  = $siteContent['articles'] ?? [];
     </section>
     <!-- =====================================================================
          AKHIR SECTION 1: AMANMART HERO
+         ===================================================================== -->
+
+    <!-- =====================================================================
+         SECTION BARU: ABOUT US AMANMART (Setelah Beranda Awal Amanmart)
+         Gambar kanan: assets/images/Banner_Amanmart.png
+         ===================================================================== -->
+    <section id="about" class="am-about-section" aria-labelledby="amAboutTitle">
+        <canvas id="amAboutParticles" class="am-about-particles" aria-hidden="true"></canvas>
+
+        <div class="am-about-top-header">
+            <div class="am-about-badge">
+                <i class="am-about-badge-dot" aria-hidden="true"></i>
+                <span>Tentang Kami &bull; Ritel Modern Halal</span>
+            </div>
+        </div>
+
+        <div class="am-about-container">
+            <!-- Kolom Kiri: Narasi Perusahaan & Tab Interaktif -->
+            <article class="am-about-content">
+                <h2 id="amAboutTitle" class="am-about-title">
+                    Pilihan Aman Belanja Halal, <span>Pilihan Tepat Belanja Murah</span>
+                </h2>
+
+                <!-- Navigasi Tab Interaktif -->
+                <div class="am-about-tabs" role="tablist" aria-label="Informasi Perusahaan Amanmart">
+                    <button type="button" class="am-about-tab active" data-am-about-tab="profil" role="tab" aria-selected="true">Profil Kami</button>
+                    <button type="button" class="am-about-tab" data-am-about-tab="visimisi" role="tab" aria-selected="false">Visi &amp; Misi</button>
+                    <button type="button" class="am-about-tab" data-am-about-tab="keunggulan" role="tab" aria-selected="false">Jaminan Halal</button>
+                </div>
+
+                <!-- Panel Konten Dinamis Tab -->
+                <div class="am-about-panel" id="amAboutTabContent" role="tabpanel" aria-live="polite">
+                    <p>
+                        PT AMANAH MULIA NIAGA berdiri pada Desember 2023, berkantor di Plaza HNI, Jalan Raya Kalimalang – Billymoon, Pondok Kelapa, Duren Sawit, Jaktim.
+                    </p>
+                    <p>
+                        PT AMANAH MULIA NIAGA menyediakan kebutuhan sehari-hari untuk perseorangan, rumah tangga, katering, rumah makan dan institusi lainnya dengan jaminan barang pilihan, terjangkau, lengkap dan tentunya halal yang telah terlisensi oleh BPPOM MUI dan lembaga resmi pemerintah lainnya. Kami menamai gerai kami dengan Amanstore.
+                    </p>
+                </div>
+
+                <!-- Statistik Perusahaan dengan Counter Otomatis -->
+                <ul class="am-about-stats">
+                    <li class="am-about-stat">
+                        <span class="am-about-stat-num" data-target="100" data-suffix="%">0%</span>
+                        <span class="am-about-stat-label">Produk Terkurasi Halal</span>
+                    </li>
+                    <li class="am-about-stat">
+                        <span class="am-about-stat-num" data-target="5000" data-suffix="+">0+</span>
+                        <span class="am-about-stat-label">Varian Kebutuhan Harian</span>
+                    </li>
+                    <li class="am-about-stat">
+                        <span class="am-about-stat-num" data-target="98" data-suffix="%">0%</span>
+                        <span class="am-about-stat-label">Kepuasan Pelanggan</span>
+                    </li>
+                </ul>
+            </article>
+
+            <!-- Kolom Kanan: Kartu 3D Tilt Parallax Banner_Amanmart.png -->
+            <figure class="am-about-visual" id="amAboutTiltContainer">
+                <div class="am-about-frame" id="amAboutTiltCard">
+                    <img
+                        src="assets/images/Banner_Amanmart.png"
+                        alt="Banner Resmi Amanmart — Halal Terjangkau, Pilihan Aman Belanja Halal"
+                        class="am-about-banner-img"
+                        loading="lazy"
+                        draggable="false"
+                    >
+                    <span class="am-about-glare" id="amAboutGlare" aria-hidden="true"></span>
+                </div>
+
+                <figcaption class="am-about-caption">
+                    <div class="am-about-caption-text">
+                        <strong>Belanja Nyaman &amp; Penuh Berkah</strong>
+                        <span>Arahkan kursor pada banner untuk melihat efek 3D</span>
+                    </div>
+                    <a href="#katalog" class="am-about-cta" id="amAboutExploreBtn">Jelajahi Gerai &rarr;</a>
+                </figcaption>
+            </figure>
+        </div>
+    </section>
+    <!-- =====================================================================
+         AKHIR SECTION ABOUT US AMANMART
          ===================================================================== -->
 
     <!-- ==================================================== -->
@@ -297,6 +389,25 @@ $articleItems  = $siteContent['articles'] ?? [];
 
                 <div class="categories-grid" id="categoriesGrid">
                     <?php foreach ($categoryCards as $cat): ?>
+                    <?php $isFresh3D = strtolower((string)($cat['key'] ?? '')) === 'fresh'; ?>
+                    <?php if ($isFresh3D): ?>
+                    <article class="cat-card cat-card-3d-bare" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button" aria-label="<?= htmlspecialchars((string)($cat['name'] ?? 'Fresh') . ' - 3D Ayam Utuh Segar', ENT_QUOTES, 'UTF-8'); ?>">
+                        <img class="cat-3d-fallback-img" src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                        <div class="cat-3d-spotlight-fx" aria-hidden="true">
+                            <span class="cat-3d-spot-lamp"></span>
+                            <span class="cat-3d-spot-cone"></span>
+                            <span class="cat-3d-spot-floor"></span>
+                        </div>
+                        <div id="freshChicken3DViewer" class="cat-3d-canvas-host" aria-label="Tampilan 3D Interaktif Ayam Utuh Segar di atas Podium"></div>
+                        <div class="cat-3d-controls-bar">
+                            <div class="cat-3d-podium-label">
+                                <span class="cat-3d-podium-dot"></span>
+                                <strong><?= htmlspecialchars((string)($cat['name'] ?? 'Fresh'), ENT_QUOTES, 'UTF-8'); ?></strong>
+                                <span>3D</span>
+                            </div>
+                        </div>
+                    </article>
+                    <?php else: ?>
                     <article class="cat-card" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button">
                         <div class="cat-top <?= htmlspecialchars((string)($cat['theme'] ?? 'theme-green'), ENT_QUOTES, 'UTF-8'); ?>">
                             <img src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
@@ -307,6 +418,7 @@ $articleItems  = $siteContent['articles'] ?? [];
                             <span class="btn-lihat">Lihat &rarr;</span>
                         </div>
                     </article>
+                    <?php endif; ?>
                     <?php endforeach; ?>
                 </div>
             </section>
@@ -625,7 +737,10 @@ $articleItems  = $siteContent['articles'] ?? [];
         window.__AMANMART_CONTENT__ = <?= json_encode($siteContent, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 
-    <!-- Script Section 2: Catalog Engine & Super User Admin Panel -->
-    <script src="config/app.js"></script>
+    <!-- Script Section 2: Catalog Engine & Interactive Sections -->
+    <script src="config/app.js?v=<?= (int)@filemtime(__DIR__ . '/config/app.js'); ?>"></script>
+
+    <!-- 3D Showcase Module: Ayam Utuh Segar pada Podium 3D Interaktif (Kategori Fresh) -->
+    <script type="module" src="assets/js/chicken-3d.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/chicken-3d.js'); ?>"></script>
 </body>
 </html>

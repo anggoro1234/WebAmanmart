@@ -194,9 +194,9 @@
                 }
             ]
         },
-        "household": {
-            "key": "household",
-            "label": "Household",
+        "hebat": {
+            "key": "hebat",
+            "label": "Promo",
             "badge": "PROMO HOUSEHOLD",
             "headline": "RUMAH BERSIH HEMAT!",
             "subheadline": "Diskon perlengkapan cuci, pembersih lantai & kebutuhan harian",
@@ -232,5 +232,119 @@
                 }
             ]
         }
-    }
+    },
+    "articles": [
+        {
+            "id": "art-hero",
+            "featured": true,
+            "category": "Produk Halal",
+            "badge": "SOROTAN UTAMA",
+            "read_time": "5 Menit Membaca",
+            "date": "10 Desember 2026",
+            "title": "Standar Segar & Halal Amanmart: Bagaimana Kurasi Harian Menjaga Kualitas Meja Makan Keluarga",
+            "excerpt": "Menelusuri perjalanan bahan pangan segar dari petani lokal dan pemasok bersertifikat halal hingga tiba di rak Amanmart setiap pagi dengan harga tetap bersahabat.",
+            "author": "Rian Hardiansyah",
+            "author_role": "Redaksi Amanmart",
+            "author_avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=85",
+            "body": [
+                "Menjaga kualitas kebutuhan pokok keluarga dimulai jauh sebelum pintu gerai dibuka pukul 07.00 WIB. Tim kurasi Amanmart memeriksa langsung kesegaran sayur hijau, buah musiman, telur, dan bahan pokok yang datang dari jaringan petani serta pemasok terpercaya.",
+                "Setiap produk pangan kemasan maupun segar melalui pengecekan label halal, tanggal kedaluwarsa, dan standar penyimpanan higienis agar konsumen bisa berbelanja dengan tenang tanpa rasa ragu.",
+                "Dengan rantai pasok yang ringkas dan kemitraan langsung bersama produsen lokal, Amanmart mampu menghadirkan bahan makanan segar bermutu tinggi dengan harga yang tetap ramah untuk anggaran bulanan keluarga."
+            ]
+        },
+        {
+            "id": "art-1",
+            "featured": false,
+            "category": "Tips Belanja",
+            "badge": "TIPS BELANJA HEMAT",
+            "read_time": "4 min read",
+            "date": "9 Des 2026",
+            "title": "7 Strategi Cerdas Mengatur Belanja Bulanan Keluarga Agar Hemat Hingga 25%",
+            "excerpt": "Panduan praktis menyusun daftar belanja kebutuhan pokok, memanfaatkan jadwal promo pekanan, dan menyimpan bahan segar agar tahan lebih lama.",
+            "author": "Siti Rahma",
+            "author_role": "Editor Gaya Hidup",
+            "author_avatar": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=800&q=80",
+            "body": [
+                "Mengatur anggaran belanja rumah tangga tidak harus mengorbankan kualitas nutrisi keluarga. Langkah pertama yang paling efektif adalah memisahkan daftar kebutuhan pokok bulanan dan bahan segar mingguan sebelum berangkat ke gerai.",
+                "Manfaatkan kalender promo pekanan Amanmart untuk menyetok komoditas tahan lama seperti beras, minyak goreng, deterjen, dan perlengkapan mandi saat potongan harga mencapai puncaknya.",
+                "Simpan sayuran hijau dalam wadah kedap udara beralas tisu dapur agar kesegarannya bertahan hingga satu minggu penuh dan mengurangi limbah makanan di rumah."
+            ]
+        },
+        {
+            "id": "art-2",
+            "featured": false,
+            "category": "Resep & Nutrisi",
+            "badge": "RESEP & NUTRISI",
+            "read_time": "5 min read",
+            "date": "8 Des 2026",
+            "title": "Ide Bekal Sehat 15 Menit dari Bahan Segar Pilihan untuk Anak dan Pekerja",
+            "excerpt": "Kombinasi sayuran renyah, protein halal, dan buah potong segar yang praktis disiapkan pagi hari tanpa ribet namun tetap kaya gizi.",
+            "author": "Dimas Pratama",
+            "author_role": "Kontributor Kuliner",
+            "author_avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+            "body": [
+                "Menyiapkan bekal sehat di pagi yang sibuk menjadi jauh lebih mudah dengan teknik meal-prep sederhana di akhir pekan. Cuci dan potong brokoli, wortel, serta dada ayam fillet lalu simpan dalam porsi siap masak.",
+                "Cukup tumis ringan dengan bumbu dapur alami selama sepuluh menit, lalu lengkapi dengan potongan apel Fuji atau jeruk segar untuk asupan vitamin harian yang seimbang.",
+                "Semua bahan segar tersebut tersedia setiap pagi di rak Fresh Market Amanmart sehingga Anda tidak perlu lagi berpindah-pindah tempat belanja."
+            ]
+        },
+        {
+            "id": "art-3",
+            "featured": false,
+            "category": "UMKM Lokal",
+            "badge": "UMKM & KOMUNITAS",
+            "read_time": "5 min read",
+            "date": "7 Des 2026",
+            "title": "Mengangkat Produk UMKM Halal Lokal: Dari Dapur Rumahan ke Rak Retail Modern",
+            "excerpt": "Kisah inspiratif para pelaku usaha camilan tradisional dan bumbu lokal yang tumbuh bersama ekosistem kemitraan Amanmart.",
+            "author": "Amanda Putri",
+            "author_role": "Analis UMKM",
+            "author_avatar": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1621939514649-280e2ee25f60?auto=format&fit=crop&w=800&q=80",
+            "body": [
+                "Produk camilan rumahan, keripik singkong renyah, hingga sambal khas daerah memiliki cita rasa autentik yang sangat digemari keluarga Indonesia. Tantangan terbesarnya kerap terletak pada kemasan dan akses distribusi.",
+                "Melalui program kurasi UMKM lokal Amanmart, para perajin pangan dibantu untuk memenuhi standar kemasan higienis dan sertifikasi halal sehingga mampu bersaing sejajar dengan merek nasional.",
+                "Setiap pembelian produk UMKM di Amanmart turut menggerakkan roda perekonomian warga sekitar secara berkelanjutan."
+            ]
+        },
+        {
+            "id": "art-4",
+            "featured": false,
+            "category": "Gaya Hidup",
+            "badge": "RUMAH BERSIH",
+            "read_time": "4 min read",
+            "date": "6 Des 2026",
+            "title": "Cara Memilih Produk Kebersihan Rumah yang Aman untuk Kulit Sensitif dan Anak",
+            "excerpt": "Kenali kandungan lembut pada deterjen cair, sabun cuci piring, dan pembersih lantai agar rumah tetap harum, bersih, dan ramah keluarga.",
+            "author": "Nadia Kusuma",
+            "author_role": "Redaktur Keluarga",
+            "author_avatar": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=800&q=80",
+            "body": [
+                "Kebersihan rumah tangga berperan besar dalam menjaga kesehatan seluruh anggota keluarga, terutama balita yang aktif bermain di lantai. Memilih cairan pembersih dengan formula lembut membantu mencegah iritasi kulit.",
+                "Perhatikan takaran penggunaan yang tertera di kemasan agar residu sabun tidak menumpuk pada pakaian maupun peralatan makan sehari-hari."
+            ]
+        },
+        {
+            "id": "art-5",
+            "featured": false,
+            "category": "Produk Halal",
+            "badge": "EDUKASI HALAL",
+            "read_time": "4 min read",
+            "date": "5 Des 2026",
+            "title": "Panduan Cepat Membaca Label Halal dan Informasi Nilai Gizi Sebelum Membeli",
+            "excerpt": "Langkah sederhana memeriksa logo sertifikasi halal resmi, komposisi bahan, dan batas aman gula-garam pada kemasan makanan keluarga.",
+            "author": "Fajar Nugroho",
+            "author_role": "Tim Edukasi Produk",
+            "author_avatar": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=100&q=80",
+            "image": "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80",
+            "body": [
+                "Membiasakan diri meluangkan lima detik untuk mengecek bagian belakang kemasan produk memberikan manfaat besar bagi kesehatan dan ketenangan hati saat berbelanja.",
+                "Pastikan logo halal resmi tercantum jelas, cek tanggal baik digunakan sebelum, serta perhatikan takaran saji pada tabel informasi nilai gizi."
+            ]
+        }
+    ]
 }

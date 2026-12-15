@@ -1638,50 +1638,77 @@ body {
     transform: translateY(-2px);
 }
 
-/* Section 2: Kategori Unggulan */
+/* Section 2: Kategori Unggulan (Stage Hijau Amanmart di belakang seluruh card) */
 .categories-section {
+    position: relative;
     margin-top: 48px;
+    padding: 48px 34px 52px;
+    border-radius: 30px;
+    background: linear-gradient(150deg, #0D3E24 0%, #186E39 52%, #0C3839 100%);
+    box-shadow: 0 22px 50px rgba(12, 56, 57, 0.18);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.categories-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(560px circle at 37% 58%, rgba(122, 202, 55, 0.22), transparent 62%),
+        radial-gradient(500px circle at 85% 15%, rgba(167, 243, 208, 0.12), transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.categories-header,
+.categories-grid {
+    position: relative;
+    z-index: 1;
 }
 
 .categories-header {
     text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 34px;
 }
 
 .categories-header h2 {
-    font-size: 1.85rem;
+    font-size: 1.9rem;
     font-weight: 800;
-    color: #111827;
-    letter-spacing: 0.3px;
+    color: #FFFFFF;
+    letter-spacing: 0.4px;
     margin-bottom: 8px;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
 }
 
 .categories-header p {
-    color: var(--text-muted);
+    color: rgba(220, 252, 231, 0.9);
     font-size: 1rem;
+    font-weight: 600;
 }
 
 .categories-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 22px;
+    align-items: stretch;
 }
 
 .cat-card {
     background: var(--white);
     border-radius: 20px;
     overflow: hidden;
-    box-shadow: var(--shadow-soft);
+    box-shadow: 0 16px 34px rgba(5, 28, 16, 0.24);
     display: flex;
     flex-direction: column;
     cursor: pointer;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
-    border: 1px solid rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .cat-card:hover {
     transform: translateY(-6px);
-    box-shadow: var(--shadow-hover);
+    box-shadow: 0 24px 44px rgba(5, 28, 16, 0.34);
 }
 
 .cat-top {
@@ -1715,6 +1742,190 @@ body {
 
 .cat-card:hover .cat-top img {
     transform: scale(1.06);
+}
+
+/* 3D Showcase Podium Interaktif pada Slot Fresh (Tanpa Card, langsung di atas latar hijau section) */
+.cat-card.cat-card-3d-bare {
+    position: relative;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    overflow: visible;
+    min-height: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.cat-card.cat-card-3d-bare:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.cat-card-3d-bare .cat-3d-fallback-img {
+    display: none;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 20px;
+}
+
+.cat-card-3d-bare.has-3d-error .cat-3d-fallback-img {
+    display: block;
+}
+
+/* Efek Lampu Sorot (Spotlight) Solid & Statis Tepat di Atas Podium 3D */
+.cat-3d-spotlight-fx {
+    position: absolute;
+    inset: -34px -16px 16px -16px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.cat-card-3d-bare.is-spot-active .cat-3d-spotlight-fx,
+.cat-card-3d-bare.is-spot-pressed .cat-3d-spotlight-fx {
+    opacity: 1;
+}
+
+.cat-3d-spot-lamp {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    width: 56px;
+    height: 10px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(236, 253, 245, 0.78) 0%, rgba(134, 239, 172, 0.36) 55%, rgba(74, 222, 128, 0) 82%);
+    filter: blur(3px);
+}
+
+.cat-3d-spot-cone {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 102%;
+    height: 86%;
+    transform: translateX(-50%);
+    clip-path: polygon(43% 0%, 57% 0%, 91% 100%, 9% 100%);
+    background: linear-gradient(
+        180deg,
+        rgba(236, 253, 245, 0.24) 0%,
+        rgba(167, 243, 208, 0.14) 38%,
+        rgba(74, 222, 128, 0.06) 72%,
+        rgba(74, 222, 128, 0) 100%
+    );
+    filter: blur(7px);
+}
+
+.cat-3d-spot-floor {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    width: 76%;
+    height: 42px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(134, 239, 172, 0.22) 0%, rgba(74, 222, 128, 0.08) 55%, rgba(74, 222, 128, 0) 80%);
+    filter: blur(8px);
+}
+
+.cat-card-3d-bare.is-spot-pressed .cat-3d-spot-lamp {
+    width: 68px;
+    background: radial-gradient(ellipse at center, rgba(254, 252, 232, 0.88) 0%, rgba(134, 239, 172, 0.45) 55%, rgba(74, 222, 128, 0) 82%);
+}
+
+.cat-card-3d-bare.is-spot-pressed .cat-3d-spot-cone {
+    background: linear-gradient(
+        180deg,
+        rgba(254, 252, 232, 0.30) 0%,
+        rgba(167, 243, 208, 0.18) 40%,
+        rgba(74, 222, 128, 0.08) 74%,
+        rgba(74, 222, 128, 0) 100%
+    );
+}
+
+.cat-card-3d-bare.is-spot-pressed .cat-3d-spot-floor {
+    background: radial-gradient(ellipse at center, rgba(187, 247, 208, 0.28) 0%, rgba(74, 222, 128, 0.12) 55%, rgba(74, 222, 128, 0) 80%);
+}
+
+.cat-3d-canvas-host {
+    position: absolute;
+    inset: -14px -14px 36px -14px;
+    z-index: 2;
+    opacity: 0;
+    cursor: grab;
+    transition: opacity 0.45s ease;
+}
+
+.cat-3d-canvas-host:active {
+    cursor: grabbing;
+}
+
+.cat-3d-canvas-host.is-ready {
+    opacity: 1;
+}
+
+.cat-3d-canvas-host canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    touch-action: none;
+}
+
+.cat-3d-controls-bar {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.cat-3d-podium-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(7, 32, 20, 0.76);
+    border: 1px solid rgba(167, 243, 208, 0.34);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #ECFDF5;
+    font-size: 0.76rem;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+    transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.cat-card-3d-bare:hover .cat-3d-podium-label {
+    background: rgba(12, 56, 35, 0.92);
+    border-color: rgba(134, 239, 172, 0.72);
+}
+
+.cat-3d-podium-label strong {
+    color: #FFFFFF;
+    font-weight: 800;
+}
+
+.cat-3d-podium-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ADE80;
+    box-shadow: 0 0 10px #4ADE80;
+    display: inline-block;
+}
+
+@media (max-width: 640px) {
+    .categories-section {
+        padding: 34px 18px 40px;
+        border-radius: 22px;
+    }
 }
 
 .cat-bottom {
@@ -4503,5 +4714,403 @@ body {
 
     .am-art-modal-body {
         padding: 20px 18px 28px;
+    }
+}
+
+/* ==========================================================================
+   15. ABOUT US SECTION AMANMART (Setelah Beranda Awal #amanmart-hero)
+   Scoped strictly with .am-about-* (Background Putih Bersih Selaras Amanmart)
+   ========================================================================== */
+.am-about-section {
+    position: relative;
+    width: 100%;
+    padding: 86px 0 92px;
+    background: #FFFFFF;
+    color: #0C3839;
+    overflow: hidden;
+    isolation: isolate;
+    font-family: 'Plus Jakarta Sans', 'Nunito Sans', sans-serif;
+    border-bottom: 1px solid #E6F0E9;
+}
+
+.am-about-section * {
+    font-family: inherit;
+}
+
+.am-about-section::before,
+.am-about-section::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    z-index: -1;
+    pointer-events: none;
+    animation: amAboutFloatGlow 10s ease-in-out infinite alternate;
+}
+
+.am-about-section::before {
+    width: 380px;
+    height: 380px;
+    background: rgba(122, 202, 55, 0.08);
+    top: -120px;
+    left: -100px;
+}
+
+.am-about-section::after {
+    width: 360px;
+    height: 360px;
+    background: rgba(36, 147, 63, 0.08);
+    bottom: -100px;
+    right: -80px;
+    animation-delay: -5s;
+}
+
+@keyframes amAboutFloatGlow {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(32px, 24px) scale(1.1); }
+}
+
+.am-about-particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.am-about-top-header {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+}
+
+.am-about-container {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1.04fr 0.96fr;
+    align-items: center;
+    gap: 52px;
+}
+
+/* Kolom Kiri: Narasi & Tab Interaktif */
+.am-about-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.am-about-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: #EBF7EF;
+    border: 1px solid rgba(36, 147, 63, 0.24);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #166B2B;
+}
+
+.am-about-badge-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #24933F;
+    box-shadow: 0 0 0 0 rgba(36, 147, 63, 0.55);
+    animation: amAboutPulseDot 2s infinite;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+@keyframes amAboutPulseDot {
+    0% { box-shadow: 0 0 0 0 rgba(36, 147, 63, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(36, 147, 63, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(36, 147, 63, 0); }
+}
+
+.am-about-title {
+    font-size: clamp(1.9rem, 3.35vw, 2.95rem);
+    font-weight: 800;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: #0C3839;
+}
+
+.am-about-title span {
+    background: linear-gradient(90deg, #1E8838, #6BBF2D);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.am-about-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.am-about-tab {
+    padding: 10px 20px;
+    border: 1.5px solid #D7E7DC;
+    border-radius: 12px;
+    background: #F6FAF7;
+    color: #355250;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.26s ease;
+}
+
+.am-about-tab:hover {
+    background: #E8F5EC;
+    border-color: #24933F;
+    color: #166B2B;
+    transform: translateY(-2px);
+}
+
+.am-about-tab.active {
+    background: linear-gradient(135deg, #24933F, #4BB543);
+    border-color: transparent;
+    color: #FFFFFF;
+    box-shadow: 0 10px 22px rgba(36, 147, 63, 0.28);
+}
+
+.am-about-panel {
+    background: #F8FCF9;
+    border: 1px solid #DCEBE1;
+    border-radius: 18px;
+    padding: 22px 24px;
+    min-height: 152px;
+    box-shadow: 0 4px 16px rgba(12, 56, 57, 0.04);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.am-about-panel p {
+    font-size: 0.97rem;
+    line-height: 1.72;
+    color: #36504D;
+}
+
+.am-about-panel p + p {
+    margin-top: 12px;
+}
+
+.am-about-panel strong {
+    color: #0C3839;
+}
+
+.am-about-panel ul {
+    list-style: none;
+    display: grid;
+    gap: 11px;
+}
+
+.am-about-panel li {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    font-size: 0.94rem;
+    line-height: 1.52;
+    color: #36504D;
+}
+
+.am-about-panel li::before {
+    content: "✓";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    border-radius: 50%;
+    background: #E3F5E8;
+    color: #1E8838;
+    font-weight: 800;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+}
+
+/* Statistik Counter */
+.am-about-stats {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    padding-top: 4px;
+}
+
+.am-about-stat {
+    background: #FFFFFF;
+    border: 1px solid #DCEBE1;
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(12, 56, 57, 0.05);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.am-about-stat:hover {
+    transform: translateY(-4px);
+    border-color: #24933F;
+    box-shadow: 0 12px 26px rgba(36, 147, 63, 0.12);
+}
+
+.am-about-stat-num {
+    display: block;
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #24933F;
+    font-variant-numeric: tabular-nums;
+}
+
+.am-about-stat-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #556E6B;
+    margin-top: 4px;
+}
+
+/* Kolom Kanan: 3D Tilt Banner Showcase (Banner_Amanmart.png) */
+.am-about-visual {
+    position: relative;
+    perspective: 1200px;
+    margin: 0;
+}
+
+.am-about-frame {
+    position: relative;
+    border-radius: 26px;
+    padding: 9px;
+    background: linear-gradient(145deg, rgba(36, 147, 63, 0.35), rgba(122, 202, 55, 0.28), rgba(12, 56, 57, 0.18));
+    box-shadow: 0 22px 48px rgba(12, 56, 57, 0.16);
+    transform-style: preserve-3d;
+    transition: transform 0.16s ease-out;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.am-about-banner-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 18px;
+    user-select: none;
+}
+
+.am-about-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.32), transparent 65%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 4;
+}
+
+.am-about-caption {
+    margin-top: 18px;
+    background: #FFFFFF;
+    border: 1px solid #D5E8DB;
+    padding: 15px 20px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 12px 30px rgba(12, 56, 57, 0.08);
+    animation: amAboutFloatCard 4.2s ease-in-out infinite;
+}
+
+.am-about-caption-text strong {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #0C3839;
+}
+
+.am-about-caption-text span {
+    display: block;
+    font-size: 0.78rem;
+    color: #5A7370;
+    margin-top: 2px;
+}
+
+.am-about-cta {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #24933F;
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 0.82rem;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 8px 18px rgba(36, 147, 63, 0.25);
+    transition: transform 0.22s ease, background 0.22s ease;
+}
+
+.am-about-cta:hover {
+    background: #1A7130;
+    transform: translateY(-1px) scale(1.03);
+}
+
+@keyframes amAboutFloatCard {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@media (max-width: 980px) {
+    .am-about-section {
+        padding: 68px 0 74px;
+    }
+
+    .am-about-top-header {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+}
+
+.am-about-container {
+        grid-template-columns: 1fr;
+        gap: 36px;
+    }
+}
+
+@media (max-width: 560px) {
+    .am-about-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .am-about-caption {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .am-about-cta {
+        width: 100%;
+        text-align: center;
     }
 }
