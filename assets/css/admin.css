@@ -4149,3 +4149,240 @@ code {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ==================== INSTAGRAM REELS URL MANAGER ==================== */
+.adm-reel-quickbar {
+    background: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    box-shadow: var(--adm-shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.adm-reel-quickbar-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.adm-reel-quickbar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    color: var(--adm-text);
+}
+
+.adm-reel-ig-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF);
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.adm-reel-detect-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: var(--adm-surface-2);
+    color: var(--adm-muted);
+    border: 1px solid var(--adm-border);
+}
+
+.adm-reel-detect-badge.is-ig {
+    background: rgba(221, 42, 123, 0.12);
+    color: #DB2777;
+    border-color: rgba(221, 42, 123, 0.35);
+}
+
+.adm-reel-detect-badge.is-video {
+    background: rgba(36, 147, 63, 0.12);
+    color: var(--adm-green);
+    border-color: rgba(36, 147, 63, 0.35);
+}
+
+.adm-reel-detect-badge.is-image {
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563EB;
+    border-color: rgba(59, 130, 246, 0.35);
+}
+
+.adm-reel-quickbar-row {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.adm-reel-quick-input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 1.5px solid var(--adm-border);
+    background: var(--adm-bg);
+    color: var(--adm-text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adm-reel-quick-input:focus {
+    border-color: var(--adm-green);
+    box-shadow: 0 0 0 3px rgba(36, 147, 63, 0.16);
+}
+
+.adm-reels-admin-grid {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+.adm-reel-card-media {
+    position: relative;
+    height: 340px;
+    background: linear-gradient(155deg, #0D3E24 0%, #196F2E 58%, #0C3839 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.adm-reel-card-media video,
+.adm-reel-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.adm-reel-card-media iframe {
+    position: absolute;
+    top: -51px;
+    left: 50%;
+    width: 328px;
+    height: 640px;
+    border: 0;
+    display: block;
+    overflow: hidden;
+    transform: translateX(-50%) scale(0.91);
+    transform-origin: top center;
+    background: transparent;
+}
+
+.adm-reel-center-heart-mini {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    background: rgba(7, 32, 23, 0.76);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.adm-reel-url-chip {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--adm-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+}
+
+.adm-wysiwyg-reel {
+    width: 210px;
+    aspect-ratio: 9 / 16;
+    margin: 0 auto;
+    border-radius: 16px;
+    padding: 6px;
+    background: #FFFFFF;
+    box-shadow: 0 14px 30px rgba(12, 56, 57, 0.2);
+}
+
+.adm-wysiwyg-reel-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    overflow: hidden;
+    background: linear-gradient(155deg, #0D3E24 0%, #196F2E 58%, #0C3839 100%);
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.adm-wysiwyg-reel-inner img,
+.adm-wysiwyg-reel-inner video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.adm-wysiwyg-reel-top {
+    position: relative;
+    z-index: 2;
+    padding: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.adm-wysiwyg-reel-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(7, 32, 23, 0.65);
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+.adm-wysiwyg-reel-foot {
+    position: relative;
+    z-index: 2;
+    padding: 24px 10px 10px;
+    background: linear-gradient(to top, rgba(7, 25, 18, 0.88), transparent);
+}
+
+.adm-wysiwyg-reel-foot span {
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #86EFAC;
+}
+
+.adm-wysiwyg-reel-foot p {
+    margin: 3px 0 0;
+    font-size: 0.72rem;
+    line-height: 1.3;
+    color: #FFFFFF;
+}
+
+@media (max-width: 640px) {
+    .adm-reel-quickbar-row {
+        flex-direction: column;
+    }
+}

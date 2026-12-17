@@ -25,10 +25,11 @@ $articleItems  = $siteContent['articles'] ?? [];
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Amanmart - Halal Terjangkau</title>
 
-    <!-- Import Font Nunito Sans -->
+    <!-- Import Font Nunito (Selaras Logo Aktual amanmart) & Preconnect Three.js CDN -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800;6..12,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://unpkg.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet">
 
     <!-- Import CSS -->
     <link rel="stylesheet" href="assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/assets/css/style.css'); ?>">
@@ -48,7 +49,7 @@ $articleItems  = $siteContent['articles'] ?? [];
     <!-- Sticky/Fixed Navbar (Mengikuti Saat Scroll) -->
     <nav class="navbar" id="mainNavbar">
         <a href="#" class="logo">
-            <img src="assets/images/logo1.png" alt="Amanmart Logo">
+            <img src="assets/images/logo1.png" alt="Amanmart Logo" decoding="async" fetchpriority="high">
         </a>
 
         <!-- Tombol Hamburger untuk versi HP -->
@@ -117,7 +118,21 @@ $articleItems  = $siteContent['articles'] ?? [];
             </div>
 
             <div class="am-title-wrap">
-                <h1 class="am-title" id="am-title">AMANMART</h1>
+                <h1 class="am-title am-bc-wrapper" id="am-title" title="Arahkan kursor untuk scan atau klik untuk memindai ulang" aria-label="AMANMART">
+                    <span class="am-bc-scanner-tag" id="amBcScannerTag" aria-hidden="true">READY SCAN</span>
+                    <span class="am-bc-entrance-laser" id="amBcEntranceLaser" aria-hidden="true"></span>
+                    <span class="am-bc-hover-laser" id="amBcHoverLaser" aria-hidden="true"></span>
+                    <span class="am-bc-word-row" id="amBcWordRow">
+                        <span class="am-bc-slot" data-tag="A • Aneka Sembako"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">A</span></span>
+                        <span class="am-bc-slot" data-tag="M • Minuman Segar"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">M</span></span>
+                        <span class="am-bc-slot" data-tag="A • Alat Rumah Tangga"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">A</span></span>
+                        <span class="am-bc-slot" data-tag="N • Nutrisi &amp; Susu"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">N</span></span>
+                        <span class="am-bc-slot" data-tag="M • Makanan Ringan"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">M</span></span>
+                        <span class="am-bc-slot" data-tag="A • Area Buah &amp; Sayur"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">A</span></span>
+                        <span class="am-bc-slot" data-tag="R • Roti &amp; Sarapan"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">R</span></span>
+                        <span class="am-bc-slot" data-tag="T • Transaksi Hemat"><span class="am-bc-bars" aria-hidden="true"></span><span class="am-bc-glyph">T</span></span>
+                    </span>
+                </h1>
             </div>
 
             <p class="am-subtitle">
@@ -223,6 +238,7 @@ $articleItems  = $siteContent['articles'] ?? [];
                         alt="Banner Resmi Amanmart — Halal Terjangkau, Pilihan Aman Belanja Halal"
                         class="am-about-banner-img"
                         loading="lazy"
+                        decoding="async"
                         draggable="false"
                     >
                     <span class="am-about-glare" id="amAboutGlare" aria-hidden="true"></span>
@@ -298,7 +314,7 @@ $articleItems  = $siteContent['articles'] ?? [];
         <div class="catalog-modal-card">
             <button type="button" class="catalog-modal-close" id="closeDetailModalBtn" aria-label="Tutup Detail">&times;</button>
             <div class="modal-card-media">
-                <img id="detailModalImage" src="" alt="Detail Produk">
+                <img id="detailModalImage" src="" alt="Detail Produk" loading="lazy" decoding="async">
                 <span class="modal-badge-avail">Tersedia di Toko</span>
             </div>
             <div class="modal-card-content">
@@ -340,7 +356,7 @@ $articleItems  = $siteContent['articles'] ?? [];
                     </div>
 
                     <div class="promo-visual">
-                        <img id="promoImg" src="<?= htmlspecialchars((string)($firstSlide['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="Belanja Hemat Amanmart">
+                        <img id="promoImg" src="<?= htmlspecialchars((string)($firstSlide['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="Belanja Hemat Amanmart" loading="lazy" decoding="async">
                     </div>
 
                     <!-- Slider Dots -->
@@ -389,20 +405,37 @@ $articleItems  = $siteContent['articles'] ?? [];
 
                 <div class="categories-grid" id="categoriesGrid">
                     <?php foreach ($categoryCards as $cat): ?>
-                    <?php $isFresh3D = strtolower((string)($cat['key'] ?? '')) === 'fresh'; ?>
-                    <?php if ($isFresh3D): ?>
-                    <article class="cat-card cat-card-3d-bare" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button" aria-label="<?= htmlspecialchars((string)($cat['name'] ?? 'Fresh') . ' - 3D Ayam Utuh Segar', ENT_QUOTES, 'UTF-8'); ?>">
-                        <img class="cat-3d-fallback-img" src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                    <?php
+                        $catKey = strtolower((string)($cat['key'] ?? ''));
+                        $viewerId = '';
+                        $viewerAria = '';
+                        if ($catKey === 'food') {
+                            $viewerId = 'foodEggTray3DViewer';
+                            $viewerAria = 'Tampilan 3D Interaktif Rak dan Tray Telur Segar 30 Butir di atas Podium';
+                        } elseif ($catKey === 'fresh') {
+                            $viewerId = 'freshChicken3DViewer';
+                            $viewerAria = 'Tampilan 3D Interaktif Ayam Utuh Segar di atas Podium';
+                        } elseif ($catKey === 'snack') {
+                            $viewerId = 'snackTrio3DViewer';
+                            $viewerAria = 'Tampilan 3D Interaktif Trio Kemasan Snack Ritel di atas Podium';
+                        } elseif ($catKey === 'household') {
+                            $viewerId = 'householdKit3DViewer';
+                            $viewerAria = 'Tampilan 3D Interaktif Peralatan Kebersihan Rumah Tangga di atas Podium';
+                        }
+                    ?>
+                    <?php if ($viewerId !== ''): ?>
+                    <article class="cat-card cat-card-3d-bare" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button" aria-label="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - Tampilan 3D Interaktif', ENT_QUOTES, 'UTF-8'); ?>">
+                        <img class="cat-3d-fallback-img" src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" decoding="async">
                         <div class="cat-3d-spotlight-fx" aria-hidden="true">
                             <span class="cat-3d-spot-lamp"></span>
                             <span class="cat-3d-spot-cone"></span>
                             <span class="cat-3d-spot-floor"></span>
                         </div>
-                        <div id="freshChicken3DViewer" class="cat-3d-canvas-host" aria-label="Tampilan 3D Interaktif Ayam Utuh Segar di atas Podium"></div>
+                        <div id="<?= $viewerId; ?>" class="cat-3d-canvas-host" aria-label="<?= $viewerAria; ?>"></div>
                         <div class="cat-3d-controls-bar">
                             <div class="cat-3d-podium-label">
                                 <span class="cat-3d-podium-dot"></span>
-                                <strong><?= htmlspecialchars((string)($cat['name'] ?? 'Fresh'), ENT_QUOTES, 'UTF-8'); ?></strong>
+                                <strong><?= htmlspecialchars((string)($cat['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></strong>
                                 <span>3D</span>
                             </div>
                         </div>
@@ -410,7 +443,7 @@ $articleItems  = $siteContent['articles'] ?? [];
                     <?php else: ?>
                     <article class="cat-card" data-category="<?= htmlspecialchars((string)($cat['key'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" tabindex="0" role="button">
                         <div class="cat-top <?= htmlspecialchars((string)($cat['theme'] ?? 'theme-green'), ENT_QUOTES, 'UTF-8'); ?>">
-                            <img src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                            <img src="<?= htmlspecialchars((string)($cat['image'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)($cat['name'] ?? '') . ' - ' . (string)($cat['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" loading="lazy" decoding="async">
                         </div>
                         <div class="cat-bottom">
                             <h3><?= htmlspecialchars((string)($cat['name'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></h3>
@@ -502,6 +535,434 @@ $articleItems  = $siteContent['articles'] ?? [];
         </div>
     </section>
 
+    <!-- =====================================================================
+         SECTION BARU: INSTAGRAM REELS SHOWCASE (Setelah #article, Sebelum #our-location)
+         ===================================================================== -->
+    <section id="amanmart-reels" class="am-reels-wrapper is-offscreen" aria-label="Amanmart Official Instagram Reels Showcase">
+        <div class="am-reels-shell">
+            <!-- LEFT COLUMN: Panel Hijau Amanmart dengan QR Instagram & Glass CTA -->
+            <aside class="am-reels-brand-panel">
+                <a
+                    href="https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw=="
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="am-reels-qr-link"
+                    aria-label="Scan atau klik untuk membuka @amanmart.official di Instagram"
+                >
+                    <div class="am-reels-qr-wrap" id="amanmart-qr-container">
+                        <!-- Crisp Vector Instagram-Gradient QR Code dirender via JS -->
+                    </div>
+                    <span class="am-reels-handle-label">AMANMART.OFFICIAL</span>
+                </a>
+
+                <a
+                    href="https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw=="
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="am-reels-cta-btn"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>Ikuti &amp; Tonton Reels</span>
+                </a>
+            </aside>
+
+            <!-- RIGHT COLUMN: Marquee Horizontal Reels 9:16 -->
+            <div class="am-reels-stage" id="amReelsStage">
+                <div class="am-reels-status-pill" aria-hidden="true">
+                    <span class="am-reels-status-dot"></span>
+                    <span>Dijeda &middot; Klik Reel untuk lihat di Instagram</span>
+                </div>
+
+                <div class="am-reels-marquee-track" id="amReelsTrack" role="list">
+                    <!-- Kartu Reels 9:16 dirender dinamis oleh config/app.js -->
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- =====================================================================
+         AKHIR SECTION INSTAGRAM REELS SHOWCASE
+         ===================================================================== -->
+
+    <!-- =====================================================================
+         SECTION BARU: OUR LOCATION AMANMART (Setelah Section News & Artikel)
+         ===================================================================== -->
+    <section id="our-location" class="am-loc-section" aria-labelledby="am-loc-heading">
+        <div class="am-loc-container">
+            <!-- Top Editorial Header & Live WIB Context -->
+            <header class="am-loc-header">
+                <div class="am-loc-title-group">
+                    <p class="am-loc-eyebrow">
+                        <span class="am-loc-eyebrow-mark" aria-hidden="true"></span>
+                        <span>LOKASI GERAI RESMI &bull; AMANMART INDONESIA</span>
+                    </p>
+                    <h2 id="am-loc-heading" class="am-loc-heading">
+                        Kunjungi Gerai <em>Amanmart</em> Terdekat
+                    </h2>
+                </div>
+
+                <div class="am-loc-live-panel">
+                    <div class="am-loc-clock-row" aria-label="Waktu Jakarta saat ini">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <polyline points="12 7 12 12 15.5 14"></polyline>
+                        </svg>
+                        <span id="am-loc-clock">--:--:-- WIB</span>
+                    </div>
+                    <div id="am-loc-status-badge" class="am-loc-status-badge" data-open="false" aria-live="polite">
+                        <span class="am-loc-status-dot" aria-hidden="true"></span>
+                        <span id="am-loc-status-text">Memuat status...</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Branch Switcher Tabs -->
+            <div class="am-loc-tabs" role="tablist" aria-label="Pilih Cabang Amanmart">
+                <button
+                    type="button"
+                    class="am-loc-tab"
+                    role="tab"
+                    id="am-tab-kranggan"
+                    aria-selected="true"
+                    aria-controls="am-loc-panel"
+                    data-branch="kranggan"
+                >
+                    <span class="am-loc-tab-top">
+                        <span class="am-loc-tab-code">CABANG 01</span>
+                        <span class="am-loc-tab-hours">08.00 &ndash; 20.00 WIB</span>
+                    </span>
+                    <span class="am-loc-tab-title">Aman Mart Kranggan</span>
+                    <span class="am-loc-tab-sub">Jatisampurna, Kota Bekasi</span>
+                </button>
+
+                <button
+                    type="button"
+                    class="am-loc-tab"
+                    role="tab"
+                    id="am-tab-kalimalang"
+                    aria-selected="false"
+                    aria-controls="am-loc-panel"
+                    data-branch="kalimalang"
+                >
+                    <span class="am-loc-tab-top">
+                        <span class="am-loc-tab-code">CABANG 02</span>
+                        <span class="am-loc-tab-hours">07.00 &ndash; 21.00 WIB</span>
+                    </span>
+                    <span class="am-loc-tab-title">Aman Mart Kalimalang</span>
+                    <span class="am-loc-tab-sub">HNI Plaza &bull; Duren Sawit, Jakarta Timur</span>
+                </button>
+            </div>
+
+            <!-- Main Split-Screen Grid -->
+            <div id="am-loc-panel" class="am-loc-grid" role="tabpanel" aria-labelledby="am-tab-kranggan">
+                <!-- Left: Branch Dossier -->
+                <div class="am-loc-dossier">
+                    <div>
+                        <div class="am-loc-dossier-head">
+                            <div class="am-loc-branch-kicker">
+                                <span id="am-loc-branch-code" class="am-loc-branch-tag">CABANG 01 &bull; KOTA BEKASI</span>
+                                <span id="am-loc-branch-region" class="am-loc-branch-city">JAWA BARAT 17432</span>
+                            </div>
+                            <h3 id="am-loc-branch-name" class="am-loc-branch-name">Aman Mart Kranggan</h3>
+                        </div>
+
+                        <div class="am-loc-specs">
+                            <!-- Address -->
+                            <div class="am-loc-spec-row">
+                                <div class="am-loc-spec-label">Alamat</div>
+                                <div class="am-loc-spec-content">
+                                    <p id="am-loc-address" class="am-loc-spec-value"></p>
+                                    <div class="am-loc-inline-actions">
+                                        <button type="button" class="am-loc-copy-btn" id="am-loc-copy-address" data-copied="false">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <rect x="9" y="9" width="13" height="13"></rect>
+                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                            </svg>
+                                            <span>Salin Alamat</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- GPS Coordinates -->
+                            <div class="am-loc-spec-row">
+                                <div class="am-loc-spec-label">Koordinat</div>
+                                <div class="am-loc-spec-content">
+                                    <p id="am-loc-coords" class="am-loc-spec-value am-loc-spec-value--mono"></p>
+                                    <div class="am-loc-inline-actions">
+                                        <button type="button" class="am-loc-copy-btn" id="am-loc-copy-coords" data-copied="false">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <rect x="9" y="9" width="13" height="13"></rect>
+                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                            </svg>
+                                            <span>Salin Koordinat</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Operational Hours -->
+                            <div class="am-loc-spec-row">
+                                <div class="am-loc-spec-label">Jam Buka</div>
+                                <div class="am-loc-spec-content">
+                                    <p id="am-loc-hours" class="am-loc-spec-value am-loc-spec-value--mono"></p>
+                                </div>
+                            </div>
+
+                            <!-- Phone (Conditional) -->
+                            <div class="am-loc-spec-row" id="am-loc-phone-row">
+                                <div class="am-loc-spec-label">Telepon</div>
+                                <div class="am-loc-spec-content">
+                                    <div class="am-loc-inline-actions">
+                                        <a id="am-loc-phone-link" class="am-loc-tel-link" href="tel:+6285211278834">0852-1127-8834</a>
+                                        <button type="button" class="am-loc-copy-btn" id="am-loc-copy-phone" data-copied="false">
+                                            <span>Salin Nomor</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Landmarks -->
+                            <div class="am-loc-spec-row">
+                                <div class="am-loc-spec-label">Akses &amp; Titik</div>
+                                <div class="am-loc-spec-content">
+                                    <ul id="am-loc-landmarks-list" class="am-loc-landmarks-list"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tactile / Magnetic CTAs -->
+                    <div class="am-loc-cta-bar">
+                        <a
+                            id="am-loc-gmaps-btn"
+                            class="am-loc-cta-primary"
+                            href="https://maps.app.goo.gl/U1KNhAm1qC7rZhLj6"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <span>Buka di Google Maps</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                <line x1="7" y1="17" x2="17" y2="7"></line>
+                                <polyline points="7 7 17 7 17 17"></polyline>
+                            </svg>
+                        </a>
+                        <a
+                            id="am-loc-waze-btn"
+                            class="am-loc-cta-secondary"
+                            href="https://waze.com/ul?ll=-6.3494,106.9224&navigate=yes"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <span>Rute Waze</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right: Deep Emerald Architectural Neighborhood Blueprint -->
+                <div class="am-loc-blueprint" id="am-loc-blueprint">
+                    <div class="am-loc-blueprint-grid" aria-hidden="true"></div>
+                    <div class="am-loc-blueprint-spotlight" aria-hidden="true"></div>
+
+                    <div class="am-loc-map-hud-top">
+                        <div class="am-loc-hud-badge">
+                            <span class="am-loc-hud-label">BLUEPRINT KOORDINAT // VEKTOR LOKAL</span>
+                            <span id="am-loc-hud-coord" class="am-loc-hud-coord">6.3494&deg; S, 106.9224&deg; E</span>
+                        </div>
+                        <div class="am-loc-compass" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.2">
+                                <polygon points="12 2 16 14 12 11 8 14 12 2"></polygon>
+                            </svg>
+                            <span>UTARA</span>
+                        </div>
+                    </div>
+
+                    <div class="am-loc-svg-stage">
+                        <svg
+                            id="am-loc-svg"
+                            class="am-loc-svg"
+                            viewBox="0 0 640 360"
+                            role="img"
+                            aria-label="Peta blueprint arsitektural sekitar gerai Amanmart"
+                        ></svg>
+                    </div>
+
+                    <!-- Floating Landmark Info Drawer -->
+                    <div class="am-loc-drawer" aria-live="polite">
+                        <div>
+                            <div class="am-loc-drawer-meta">
+                                <span id="am-loc-drawer-kind" class="am-loc-drawer-kind">GERAI UTAMA</span>
+                                <span id="am-loc-drawer-time" class="am-loc-drawer-time">Titik Tujuan</span>
+                            </div>
+                            <h4 id="am-loc-drawer-title" class="am-loc-drawer-title">Aman Mart Kranggan</h4>
+                            <p id="am-loc-drawer-note" class="am-loc-drawer-note">
+                                Akses langsung di tepi Jl. Raya Kranggan dengan area parkir depan gerai.
+                            </p>
+                        </div>
+                        <div class="am-loc-drawer-dist-box">
+                            <span class="am-loc-drawer-dist-label">Jarak</span>
+                            <span id="am-loc-drawer-dist" class="am-loc-drawer-dist-val">On-Site</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Micro-Toast Confirmation -->
+        <div id="am-loc-toast" class="am-loc-toast" role="status" aria-live="polite" data-visible="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="am-loc-toast-text">Disalin ke papan klip</span>
+        </div>
+    </section>
+    <!-- =====================================================================
+         AKHIR SECTION OUR LOCATION AMANMART
+         ===================================================================== -->
+
+    <!-- =====================================================================
+         FOOTER KREATIF KINETIK & SPOTLIGHT AMANMART
+         ===================================================================== -->
+    <footer class="am-ft-footer" id="amCreativeFooter" aria-label="Footer Amanmart">
+        <div class="am-ft-spotlight" id="amFooterSpotlight" aria-hidden="true"></div>
+        <div class="am-ft-noise" aria-hidden="true"></div>
+
+        <div class="am-ft-container">
+            <!-- Top CTA Row -->
+            <div class="am-ft-top">
+                <h2 class="am-ft-cta-heading">
+                    Belanja harian yang <span>aman, halal &amp; hemat</span> bersama Amanmart.
+                </h2>
+                <a
+                    href="https://wa.me/628122535888"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="am-ft-mag-btn"
+                    id="amFooterMagBtn"
+                >
+                    Hubungi WhatsApp
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- 4-Column Asymmetric Grid -->
+            <div class="am-ft-grid">
+                <!-- Column 1: Live WIB Status & Brand Description -->
+                <div>
+                    <div class="am-ft-live-status">
+                        <span class="am-ft-pulse-dot" aria-hidden="true"></span>
+                        <span id="amFooterWibClock">Indonesia • Memuat waktu...</span>
+                    </div>
+
+                    <div class="am-ft-brand-lockup">
+                        <span class="am-ft-logo-pill">
+                            <img src="assets/images/logo1.png" alt="Amanmart" loading="lazy" decoding="async">
+                        </span>
+                        <span class="am-ft-entity-tag">PT Amanah Mulia Niaga</span>
+                    </div>
+
+                    <p class="am-ft-brand-desc">
+                        Ritel modern halal (Amanstore) yang menghadirkan kebutuhan pokok, produk segar pilihan, serta promo hemat tepercaya untuk keluarga Indonesia.
+                    </p>
+                </div>
+
+                <!-- Column 2: Eksplorasi -->
+                <div>
+                    <div class="am-ft-col-title">Eksplorasi</div>
+                    <ul class="am-ft-links">
+                        <li><a href="#amanmart-hero">Beranda</a></li>
+                        <li><a href="#about">Tentang Kami</a></li>
+                        <li><a href="#katalog">Katalog &amp; Produk 3D</a></li>
+                        <li><a href="#article">News &amp; Artikel</a></li>
+                        <li><a href="#amanmart-reels">Instagram Reels</a></li>
+                        <li><a href="#our-location">Lokasi Gerai</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 3: Gerai & Sosial -->
+                <div>
+                    <div class="am-ft-col-title">Gerai &amp; Sosial</div>
+                    <ul class="am-ft-links">
+                        <li><a href="https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&amp;evlk=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener noreferrer">Instagram @amanmart.official ↗</a></li>
+                        <li><a href="promo-kategori.php">Promo Kategori ↗</a></li>
+                        <li><a href="https://maps.app.goo.gl/U1KNhAm1qC7rZhLj6" target="_blank" rel="noopener noreferrer">Gerai Kranggan (Bekasi) ↗</a></li>
+                        <li><a href="https://maps.app.goo.gl/FGjjqsGiutUNbMf49" target="_blank" rel="noopener noreferrer">Gerai Kalimalang (HNI Plaza) ↗</a></li>
+                    </ul>
+                </div>
+
+                <!-- Column 4: Kontak Cepat -->
+                <div>
+                    <div class="am-ft-col-title">Kontak Cepat</div>
+                    <div class="am-ft-copy-stack">
+                        <button
+                            type="button"
+                            class="am-ft-copy-pill"
+                            id="amFooterCopyWa"
+                            data-copy="0812-2535-888"
+                            data-label="Nomor WhatsApp Amanmart"
+                            aria-label="Salin nomor WhatsApp Amanmart 0812-2535-888"
+                        >
+                            <span class="am-ft-copy-meta">
+                                <span class="am-ft-copy-sub">WhatsApp Utama</span>
+                                <span class="am-ft-copy-val">0812-2535-888</span>
+                            </span>
+                            <span class="am-ft-copy-badge">Salin</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="am-ft-copy-pill"
+                            id="amFooterCopyKranggan"
+                            data-copy="0852-1127-8834"
+                            data-label="Nomor Gerai Kranggan"
+                            aria-label="Salin nomor Gerai Kranggan 0852-1127-8834"
+                        >
+                            <span class="am-ft-copy-meta">
+                                <span class="am-ft-copy-sub">Gerai Kranggan</span>
+                                <span class="am-ft-copy-val">0852-1127-8834</span>
+                            </span>
+                            <span class="am-ft-copy-badge">Salin</span>
+                        </button>
+                    </div>
+
+                    <p class="am-ft-hours-note">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span>Buka Setiap Hari • 07.00 – 21.00 WIB</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Oversized Bleed Brand Typography (Selaras Logo Aktual amanmart) -->
+            <div class="am-ft-bleed" aria-hidden="true"><span class="am-ft-bleed-aman">aman</span><span class="am-ft-bleed-mart">mart</span></div>
+
+            <!-- Bottom Copyright Bar -->
+            <div class="am-ft-bottom-bar">
+                <span>&copy; <?= date('Y'); ?> Amanmart — PT Amanah Mulia Niaga. Hak cipta dilindungi.</span>
+                <span>Halal Terjangkau • Pilihan Aman Belanja Keluarga.</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Non-blocking Footer Toast Feedback -->
+    <div class="am-ft-toast" id="amFooterToast" role="status" aria-live="polite">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="amFooterToastText">Berhasil disalin</span>
+    </div>
+
     <!-- Editorial Full Article Reader Modal -->
     <div id="amArticleModal" class="am-art-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="amModalArticleTitle" hidden>
         <div class="am-art-modal-panel">
@@ -522,14 +983,14 @@ $articleItems  = $siteContent['articles'] ?? [];
             <div id="amModalScrollBox" class="am-art-modal-body">
                 <h2 id="amModalArticleTitle" class="am-art-modal-title"></h2>
                 <div class="am-art-modal-author">
-                    <img id="amModalAuthorAvatar" src="" alt="">
+                    <img id="amModalAuthorAvatar" src="" alt="" loading="lazy" decoding="async">
                     <div>
                         <strong id="amModalAuthorName"></strong>
                         <span id="amModalMetaInfo"></span>
                     </div>
                 </div>
                 <div class="am-art-modal-cover">
-                    <img id="amModalArticleImage" src="" alt="">
+                    <img id="amModalArticleImage" src="" alt="" loading="lazy" decoding="async">
                 </div>
                 <div id="amModalArticleContent" class="am-art-modal-content"></div>
             </div>
@@ -555,7 +1016,7 @@ $articleItems  = $siteContent['articles'] ?? [];
         <div class="modal-box">
             <button type="button" class="modal-close" id="closeModalBtn" aria-label="Tutup">&times;</button>
             <div class="modal-banner">
-                <img id="modalImg" src="" alt="Preview Kategori">
+                <img id="modalImg" src="" alt="Preview Kategori" loading="lazy" decoding="async">
                 <span class="modal-pill-badge" id="modalBadge">Promo Aktif</span>
             </div>
             <div class="modal-content">
@@ -625,28 +1086,191 @@ $articleItems  = $siteContent['articles'] ?? [];
             const modalContent = hero.querySelector('#am-modal-content');
             const modalClose = hero.querySelector('#am-modal-close');
 
-            // 1. Cursor Spotlight + Subtle 3D Parallax
-            hero.addEventListener('mousemove', function (e) {
-                const rect = hero.getBoundingClientRect();
-                const relX = e.clientX - rect.left;
-                const relY = e.clientY - rect.top;
-                hero.style.setProperty('--mx', relX + 'px');
-                hero.style.setProperty('--my', relY + 'px');
-                if (window.innerWidth > 768 && title) {
-                    const normX = (relX / rect.width - 0.5);
-                    const normY = (relY / rect.height - 0.5);
-                    title.style.transform = 'rotateX(' + (normY * -8) + 'deg) rotateY(' + (normX * 10) + 'deg)';
+            // 1. Cursor Spotlight + Subtle 3D Parallax (rAF throttle + cached bounding rect)
+            const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const canHover = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            if (canHover) {
+                let heroMoveRaf = null;
+                let lastMouseX = 0;
+                let lastMouseY = 0;
+                let cachedHeroRect = null;
+
+                const invalidateHeroRect = function () { cachedHeroRect = null; };
+                hero.addEventListener('mouseenter', function () {
+                    cachedHeroRect = hero.getBoundingClientRect();
+                }, { passive: true });
+                window.addEventListener('scroll', invalidateHeroRect, { passive: true });
+                window.addEventListener('resize', invalidateHeroRect, { passive: true });
+
+                hero.addEventListener('mousemove', function (e) {
+                    lastMouseX = e.clientX;
+                    lastMouseY = e.clientY;
+                    if (heroMoveRaf !== null) return;
+                    heroMoveRaf = window.requestAnimationFrame(function () {
+                        heroMoveRaf = null;
+                        // PERF: Gunakan rect ter-cache agar mousemove tidak memicu forced reflow tiap frame
+                        const rect = cachedHeroRect || (cachedHeroRect = hero.getBoundingClientRect());
+                        const relX = lastMouseX - rect.left;
+                        const relY = lastMouseY - rect.top;
+                        hero.style.setProperty('--mx', relX.toFixed(1) + 'px');
+                        hero.style.setProperty('--my', relY.toFixed(1) + 'px');
+                        if (window.innerWidth > 768 && title && !prefersReducedMotion && rect.width && rect.height) {
+                            const normX = (relX / rect.width - 0.5);
+                            const normY = (relY / rect.height - 0.5);
+                            title.style.transform = 'rotateX(' + (normY * -4).toFixed(2) + 'deg) rotateY(' + (normX * 5).toFixed(2) + 'deg)';
+                        }
+                    });
+                }, { passive: true });
+
+                hero.addEventListener('mouseleave', function () {
+                    if (heroMoveRaf !== null) {
+                        window.cancelAnimationFrame(heroMoveRaf);
+                        heroMoveRaf = null;
+                    }
+                    cachedHeroRect = null;
+                    if (title) title.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                });
+            }
+
+            // 1b. Animasi Awal Barcode Laser Typography pada Judul AMANMART
+            (function initHeroBarcodeTypography() {
+                if (!title) return;
+                const entranceLaser = hero.querySelector('#amBcEntranceLaser');
+                const scannerTag = hero.querySelector('#amBcScannerTag');
+                const slots = Array.prototype.slice.call(title.querySelectorAll('.am-bc-slot'));
+                if (!slots.length) return;
+
+                if (prefersReducedMotion) {
+                    slots.forEach(function (slot) { slot.classList.add('is-decoded'); });
+                    return;
                 }
-            }, { passive: true });
 
-            hero.addEventListener('mouseleave', function () {
-                if (title) title.style.transform = 'rotateX(0deg) rotateY(0deg)';
-            });
+                let scanTimers = [];
+                function runBarcodeEntrance() {
+                    scanTimers.forEach(function (id) { window.clearTimeout(id); });
+                    scanTimers = [];
 
-            // 2. Atmosphere Switcher
-            hero.querySelectorAll('.am-theme-btn').forEach(function (btn) {
+                    slots.forEach(function (slot) {
+                        slot.classList.remove('is-decoded', 'is-flash', 'is-active-scan');
+                    });
+
+                    if (entranceLaser) {
+                        entranceLaser.classList.remove('is-scanning');
+                        void entranceLaser.offsetWidth;
+                        entranceLaser.classList.add('is-scanning');
+                    }
+
+                    const totalDuration = 950;
+                    const stepDelay = totalDuration / slots.length;
+
+                    slots.forEach(function (slot, idx) {
+                        const triggerTime = 110 + idx * stepDelay;
+                        const t1 = window.setTimeout(function () {
+                            slot.classList.add('is-decoded', 'is-flash');
+                            const t2 = window.setTimeout(function () {
+                                slot.classList.remove('is-flash');
+                            }, 220);
+                            scanTimers.push(t2);
+                        }, triggerTime);
+                        scanTimers.push(t1);
+                    });
+                }
+
+                if (canHover) {
+                    let bcRaf = null;
+                    let lastClientX = 0;
+                    let cachedTitleRect = null;
+                    let cachedSlotMetrics = null;
+                    let activeSlotIdx = -1;
+
+                    // PERF: Cache metrik posisi 8 huruf saat mouseenter/resize — nol getBoundingClientRect() di dalam loop mousemove
+                    const measureBarcodeMetrics = function () {
+                        cachedTitleRect = title.getBoundingClientRect();
+                        cachedSlotMetrics = slots.map(function (slot) {
+                            const sRect = slot.getBoundingClientRect();
+                            return {
+                                center: sRect.left + sRect.width / 2,
+                                hitHalf: sRect.width * 0.55,
+                                tag: slot.getAttribute('data-tag') || 'AMANMART'
+                            };
+                        });
+                    };
+
+                    const invalidateMetrics = function () {
+                        cachedTitleRect = null;
+                        cachedSlotMetrics = null;
+                    };
+
+                    title.addEventListener('mouseenter', measureBarcodeMetrics, { passive: true });
+                    window.addEventListener('resize', invalidateMetrics, { passive: true });
+                    window.addEventListener('scroll', invalidateMetrics, { passive: true });
+
+                    title.addEventListener('mousemove', function (e) {
+                        lastClientX = e.clientX;
+                        if (bcRaf !== null) return;
+                        bcRaf = window.requestAnimationFrame(function () {
+                            bcRaf = null;
+                            if (!cachedTitleRect || !cachedSlotMetrics) measureBarcodeMetrics();
+                            const relX = lastClientX - cachedTitleRect.left;
+                            const clampedTagX = Math.max(64, Math.min(cachedTitleRect.width - 64, relX));
+
+                            // PERF: Update posisi laser & badge lewat CSS var untuk GPU transform translate3d
+                            title.style.setProperty('--bc-x', relX.toFixed(1) + 'px');
+                            title.style.setProperty('--bc-tag-x', clampedTagX.toFixed(1) + 'px');
+
+                            let nextActiveIdx = -1;
+                            for (let i = 0; i < cachedSlotMetrics.length; i++) {
+                                const m = cachedSlotMetrics[i];
+                                if (Math.abs(lastClientX - m.center) < m.hitHalf) {
+                                    nextActiveIdx = i;
+                                    break;
+                                }
+                            }
+
+                            if (nextActiveIdx !== activeSlotIdx) {
+                                if (activeSlotIdx >= 0) slots[activeSlotIdx].classList.remove('is-active-scan');
+                                if (nextActiveIdx >= 0) {
+                                    slots[nextActiveIdx].classList.add('is-active-scan');
+                                    if (scannerTag) {
+                                        scannerTag.textContent = cachedSlotMetrics[nextActiveIdx].tag;
+                                        scannerTag.classList.add('is-visible');
+                                    }
+                                } else if (scannerTag) {
+                                    scannerTag.classList.remove('is-visible');
+                                }
+                                activeSlotIdx = nextActiveIdx;
+                            }
+                        });
+                    }, { passive: true });
+
+                    title.addEventListener('mouseleave', function () {
+                        if (bcRaf !== null) {
+                            window.cancelAnimationFrame(bcRaf);
+                            bcRaf = null;
+                        }
+                        if (activeSlotIdx >= 0) {
+                            slots[activeSlotIdx].classList.remove('is-active-scan');
+                            activeSlotIdx = -1;
+                        }
+                        if (scannerTag) scannerTag.classList.remove('is-visible');
+                        invalidateMetrics();
+                    });
+                }
+
+                // Klik / tap pada judul AMANMART untuk memutar ulang animasi scan laser
+                title.addEventListener('click', function () {
+                    runBarcodeEntrance();
+                });
+
+                // Jalankan otomatis saat halaman dibuka
+                window.setTimeout(runBarcodeEntrance, 180);
+            })();
+
+            // 2. Atmosphere Switcher (cache NodeList sekali di awal)
+            const themeBtns = Array.prototype.slice.call(hero.querySelectorAll('.am-theme-btn'));
+            themeBtns.forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    hero.querySelectorAll('.am-theme-btn').forEach(b => b.classList.remove('active'));
+                    themeBtns.forEach(function (b) { b.classList.remove('active'); });
                     btn.classList.add('active');
                     const theme = btn.getAttribute('data-am-theme');
                     if (theme === 'gerai') { hero.removeAttribute('data-theme'); }
@@ -654,19 +1278,20 @@ $articleItems  = $siteContent['articles'] ?? [];
                 });
             });
 
-            // 3. Hotspot Click Toggle
+            // 3. Hotspot Click Toggle (cache NodeList sekali di awal)
+            const hotspots = Array.prototype.slice.call(hero.querySelectorAll('.am-hotspot'));
             hero.querySelectorAll('.am-pin').forEach(function (pin) {
                 pin.addEventListener('click', function (e) {
                     e.stopPropagation();
                     const parent = pin.closest('.am-hotspot');
                     const wasOpen = parent.classList.contains('open');
-                    hero.querySelectorAll('.am-hotspot').forEach(h => h.classList.remove('open'));
+                    hotspots.forEach(function (h) { h.classList.remove('open'); });
                     if (!wasOpen) parent.classList.add('open');
                 });
             });
 
             hero.addEventListener('click', function () {
-                hero.querySelectorAll('.am-hotspot').forEach(h => h.classList.remove('open'));
+                if (hotspots.length) hotspots.forEach(function (h) { h.classList.remove('open'); });
             });
 
             // 4. Interactive Modals
@@ -702,20 +1327,41 @@ $articleItems  = $siteContent['articles'] ?? [];
                 });
             }
 
-            // 6. Ambient Light Dust Particles (Canvas)
+            // 6. Ambient Light Dust Particles (Auto-stop total saat di luar viewport / tab tersembunyi)
             const canvas = hero.querySelector('#am-particles');
             const ctx = canvas ? canvas.getContext('2d') : null;
-            if (canvas && ctx) {
+            if (canvas && ctx && !prefersReducedMotion) {
                 let particles = [];
-                function resizeCanvas() { canvas.width = hero.offsetWidth; canvas.height = hero.offsetHeight; }
+                let heroVisible = true;
+                let particleRaf = null;
+                let resizeTimer = null;
+                let lastParticleTime = 0;
+
+                function resizeCanvas() {
+                    canvas.width = hero.offsetWidth;
+                    canvas.height = hero.offsetHeight;
+                }
                 resizeCanvas();
-                window.addEventListener('resize', resizeCanvas);
-                for (let i = 0; i < 28; i++) {
+                window.addEventListener('resize', function () {
+                    if (resizeTimer) window.clearTimeout(resizeTimer);
+                    resizeTimer = window.setTimeout(resizeCanvas, 160);
+                }, { passive: true });
+
+                const count = window.innerWidth <= 640 ? 12 : 22;
+                for (let i = 0; i < count; i++) {
                     particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 2 + 0.6, vx: (Math.random() - 0.5) * 0.25, vy: -Math.random() * 0.3 - 0.08, alpha: Math.random() * 0.45 + 0.15 });
                 }
-                function animateParticles() {
+
+                function animateParticles(now) {
+                    particleRaf = null;
+                    if (!heroVisible || document.hidden) return;
+                    particleRaf = window.requestAnimationFrame(animateParticles);
+                    if (lastParticleTime && (now - lastParticleTime) < 31) return;
+                    lastParticleTime = now;
+
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    particles.forEach(function (p) {
+                    for (let i = 0; i < particles.length; i++) {
+                        const p = particles[i];
                         p.x += p.vx; p.y += p.vy;
                         if (p.y < -10) p.y = canvas.height + 10;
                         if (p.x < -10) p.x = canvas.width + 10;
@@ -724,10 +1370,48 @@ $articleItems  = $siteContent['articles'] ?? [];
                         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                         ctx.fillStyle = 'rgba(187, 247, 208, ' + p.alpha + ')';
                         ctx.fill();
-                    });
-                    requestAnimationFrame(animateParticles);
+                    }
                 }
-                animateParticles();
+
+                function startParticles() {
+                    if (particleRaf !== null || !heroVisible || document.hidden) return;
+                    lastParticleTime = 0;
+                    particleRaf = window.requestAnimationFrame(animateParticles);
+                }
+
+                function stopParticles() {
+                    if (particleRaf !== null) {
+                        window.cancelAnimationFrame(particleRaf);
+                        particleRaf = null;
+                    }
+                }
+
+                const syncHeroActive = function () {
+                    const active = heroVisible && !document.hidden;
+                    // PERF: Jeda animasi CSS floating produce & partikel canvas bersamaan saat Hero offscreen
+                    hero.classList.toggle('is-offscreen', !active);
+                    if (active) startParticles();
+                    else stopParticles();
+                };
+
+                if ('IntersectionObserver' in window) {
+                    const heroObs = new IntersectionObserver(function (entries) {
+                        heroVisible = entries.some(function (en) { return en.isIntersecting; });
+                        syncHeroActive();
+                    }, { threshold: 0.01 });
+                    heroObs.observe(hero);
+                }
+
+                document.addEventListener('visibilitychange', syncHeroActive);
+
+                syncHeroActive();
+            } else if ('IntersectionObserver' in window) {
+                // PERF: Tetap jeda animasi CSS Hero saat offscreen walau partikel tidak aktif
+                const heroCssObs = new IntersectionObserver(function (entries) {
+                    const visible = entries.some(function (en) { return en.isIntersecting; });
+                    hero.classList.toggle('is-offscreen', !visible);
+                }, { threshold: 0.01 });
+                heroCssObs.observe(hero);
             }
         })();
     </script>
@@ -737,10 +1421,19 @@ $articleItems  = $siteContent['articles'] ?? [];
         window.__AMANMART_CONTENT__ = <?= json_encode($siteContent, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 
-    <!-- Script Section 2: Catalog Engine & Interactive Sections -->
-    <script src="config/app.js?v=<?= (int)@filemtime(__DIR__ . '/config/app.js'); ?>"></script>
+    <!-- Script Section 2: Catalog Engine & Interactive Sections (defer agar tidak memblokir parsing HTML) -->
+    <script src="config/app.js?v=<?= (int)@filemtime(__DIR__ . '/config/app.js'); ?>" defer></script>
+
+    <!-- 3D Showcase Module: Rak & Tray Telur Segar 30 Butir pada Podium 3D Interaktif (Kategori Food) -->
+    <script type="module" src="assets/js/food-3d.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/food-3d.js'); ?>"></script>
 
     <!-- 3D Showcase Module: Ayam Utuh Segar pada Podium 3D Interaktif (Kategori Fresh) -->
     <script type="module" src="assets/js/chicken-3d.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/chicken-3d.js'); ?>"></script>
+
+    <!-- 3D Showcase Module: Trio Kemasan Snack Ritel pada Podium 3D Interaktif (Kategori Snack) -->
+    <script type="module" src="assets/js/snack-3d.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/snack-3d.js'); ?>"></script>
+
+    <!-- 3D Showcase Module: Trio Peralatan Kebersihan pada Podium 3D Interaktif (Kategori Household) -->
+    <script type="module" src="assets/js/household-3d.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/household-3d.js'); ?>"></script>
 </body>
 </html>

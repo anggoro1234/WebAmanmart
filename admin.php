@@ -297,6 +297,16 @@ $initialContent = $isSuperUser ? amanmart_load_content() : null;
                         </span>
                         <span class="adm-nav-count" id="navCountArticles">0</span>
                     </button>
+
+                    <button type="button" class="adm-nav-btn" data-tab="reels">
+                        <span class="adm-nav-left">
+                            <span class="adm-nav-ico">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                            </span>
+                            <span>Instagram Reels</span>
+                        </span>
+                        <span class="adm-nav-count" id="navCountReels">0</span>
+                    </button>
                 </nav>
             </div>
 
@@ -764,6 +774,51 @@ $initialContent = $isSuperUser ? amanmart_load_content() : null;
                 </div>
                 <div id="gridArticles" class="adm-cards-grid" data-sortable-section="articles"></div>
             </section>
+
+            <!-- ==================== PANEL 6: INSTAGRAM REELS (INPUT URL CEPAT) ==================== -->
+            <section id="tab-reels" class="adm-tab-panel adm-fade-in" hidden>
+                <div class="adm-panel-head">
+                    <div class="adm-panel-title">
+                        <h2>Instagram Reels &amp; Post Showcase</h2>
+                        <p>Cukup <strong>tempel URL postingan atau Reels Instagram</strong> (atau link video <code>.mp4</code> / foto) lalu langsung tampil di beranda <code>#amanmart-reels</code>.</p>
+                    </div>
+                    <div class="adm-panel-tools">
+                        <div class="adm-search-wrap">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="search" id="searchReels" class="adm-search-input" placeholder="Cari URL, label, atau caption...">
+                        </div>
+                        <button type="button" class="adm-btn adm-btn-warn" data-reset-section="reels">Reset Section</button>
+                        <button type="button" class="adm-btn adm-btn-primary" id="addReelBtn">+ Edit Detail Baru</button>
+                    </div>
+                </div>
+
+                <!-- Bar Tambah Cepat Hanya Dengan Tempel URL -->
+                <form id="quickReelForm" class="adm-reel-quickbar" novalidate>
+                    <div class="adm-reel-quickbar-head">
+                        <div class="adm-reel-quickbar-title">
+                            <span class="adm-reel-ig-dot" aria-hidden="true"></span>
+                            <strong>Tambah Cepat via URL Instagram</strong>
+                        </div>
+                        <span id="quickReelDetectBadge" class="adm-reel-detect-badge">Tempel URL Instagram / MP4 / Foto</span>
+                    </div>
+                    <div class="adm-reel-quickbar-row">
+                        <input
+                            type="url"
+                            id="quickReelUrlInput"
+                            class="adm-reel-quick-input"
+                            placeholder="Contoh: https://www.instagram.com/reel/ABC123xyz/ atau https://www.instagram.com/p/XYZ456/"
+                            autocomplete="off"
+                            required
+                        >
+                        <button type="submit" id="quickReelAddBtn" class="adm-btn adm-btn-primary">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            <span>Tambah &amp; Tampilkan</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="gridReels" class="adm-cards-grid adm-reels-admin-grid" data-sortable-section="reels"></div>
+            </section>
         </main>
     </div>
 
@@ -1140,6 +1195,31 @@ $initialContent = $isSuperUser ? amanmart_load_content() : null;
                             <div class="adm-field">
                                 <label for="edArtBody">Isi Artikel Lengkap * <small class="adm-label-hint">(Enter untuk paragraf baru)</small></label>
                                 <textarea id="edArtBody" rows="5" placeholder="Tuliskan paragraf lengkap artikel di sini..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Field Khusus Instagram Reels (URL-First) -->
+                        <div id="edFieldsReel" hidden>
+                            <div class="adm-field">
+                                <label for="edReelUrl">URL Instagram (Reel / Post) atau Video / Foto *</label>
+                                <input type="url" id="edReelUrl" placeholder="https://www.instagram.com/reel/... atau https://www.instagram.com/p/...">
+                                <small class="adm-label-hint" id="edReelDetectHint">Otomatis mendeteksi Embed Reel/Post Instagram, Video MP4, atau Foto.</small>
+                            </div>
+
+                            <div class="adm-form-2col">
+                                <div class="adm-field">
+                                    <label for="edReelTag">Label Tag <small class="adm-label-hint">(opsional)</small></label>
+                                    <input type="text" id="edReelTag" placeholder="Contoh: Promo Segar / Instagram Reel">
+                                </div>
+                                <div class="adm-field">
+                                    <label for="edReelLikes">Jumlah Like Awal <small class="adm-label-hint">(opsional)</small></label>
+                                    <input type="number" id="edReelLikes" min="0" max="999999" placeholder="128">
+                                </div>
+                            </div>
+
+                            <div class="adm-field">
+                                <label for="edReelCaption">Caption Singkat <small class="adm-label-hint">(opsional)</small></label>
+                                <textarea id="edReelCaption" rows="2" placeholder="Kosongkan untuk caption otomatis Amanmart..."></textarea>
                             </div>
                         </div>
 

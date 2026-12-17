@@ -27,7 +27,8 @@
         promo: { breadcrumb: 'Promo & Timer', title: 'Promo Utama & Countdown' },
         categories: { breadcrumb: 'Kategori Unggulan', title: 'Kategori Unggulan' },
         promo_pages: { breadcrumb: 'Mailer Promo Page', title: 'Mailer Promo Halaman Kategori' },
-        articles: { breadcrumb: 'News & Artikel', title: 'News & Artikel Amanmart' }
+        articles: { breadcrumb: 'News & Artikel', title: 'News & Artikel Amanmart' },
+        reels: { breadcrumb: 'Instagram Reels', title: 'Instagram Reels & Post Showcase' }
     };
 
     let state = {
@@ -45,8 +46,54 @@
         },
         categories: [],
         promo_pages: {},
-        articles: []
+        articles: [],
+        reels: []
     };
+
+    const IG_PROFILE_FALLBACK = 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==';
+
+    function parseReelUrlClient(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        const igMatch = url.match(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:[^/\s]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+        if (igMatch) {
+            const kind = igMatch[1].toLowerCase() === 'reels' ? 'reel' : igMatch[1].toLowerCase();
+            const shortcode = igMatch[2];
+            const canonical = `https://www.instagram.com/${kind}/${shortcode}/`;
+            return {
+                url: canonical,
+                type: 'embed',
+                ig_kind: kind,
+                shortcode,
+                embed_url: `${canonical}embed/`,
+                instagram_url: canonical,
+                detectLabel: kind === 'p' ? 'Instagram Post Embed' : 'Instagram Reel Embed',
+                detectClass: 'is-ig'
+            };
+        }
+        const cleanPath = url.replace(/[?#].*$/, '').toLowerCase();
+        if (/\.(jpe?g|png|webp|gif|avif)$/.test(cleanPath) || cleanPath.startsWith('assets/images/')) {
+            return {
+                url,
+                type: 'image',
+                ig_kind: '',
+                shortcode: '',
+                embed_url: '',
+                instagram_url: IG_PROFILE_FALLBACK,
+                detectLabel: 'Foto Langsung',
+                detectClass: 'is-image'
+            };
+        }
+        return {
+            url,
+            type: 'video',
+            ig_kind: '',
+            shortcode: '',
+            embed_url: '',
+            instagram_url: IG_PROFILE_FALLBACK,
+            detectLabel: 'Video MP4 / Stream',
+            detectClass: 'is-video'
+        };
+    }
 
     let currentTab = 'overview';
     let currentPreviewPage = 'index.php';
@@ -509,6 +556,9 @@
                 } else if (section === 'articles') {
                     const nextArr = reorderArray(state.articles || [], fromIdx, index);
                     if (nextArr) await saveSectionToServer({ articles: nextArr }, 'Urutan artikel diperbarui.');
+                } else if (section === 'reels') {
+                    const nextArr = reorderArray(state.reels || [], fromIdx, index);
+                    if (nextArr) await saveSectionToServer({ reels: nextArr }, 'Urutan Instagram Reels diperbarui.');
                 }
             } catch (err) {
                 showToast(err.message, true);
@@ -544,7 +594,8 @@
         const promoPagesObj = (state.promo_pages && typeof state.promo_pages === 'object') ? state.promo_pages : {};
         const promoPagesCount = Object.keys(promoPagesObj).length;
         const articlesCount = Array.isArray(state.articles) ? state.articles.length : 0;
-        const total = catCount + promoCount + catgCount + promoPagesCount + articlesCount;
+        const reelsCount = Array.isArray(state.reels) ? state.reels.length : 0;
+        const total = catCount + promoCount + catgCount + promoPagesCount + articlesCount + reelsCount;
 
         const catalogTags = state.catalog.reduce((acc, it) => acc + (Array.isArray(it.tags) ? it.tags.length : 0), 0);
         const catProducts = state.categories.reduce((acc, it) => acc + (Array.isArray(it.products) ? it.products.length : 0), 0);
@@ -561,8 +612,9 @@
             statCategoriesSub: `${catProducts} produk di modal detail`,
             navCountPromoPages: promoPagesCount,
             navCountArticles: articlesCount,
+            navCountReels: reelsCount,
             statTotalItems: total,
-            statHealthSub: `${articlesCount} artikel & ${promoPagesCount} mailer promo aktif`
+            statHealthSub: `${articlesCount} artikel, ${reelsCount} reels & ${promoPagesCount} mailer aktif`
         };
 
         Object.entries(textMap).forEach(([id, val]) => {
@@ -611,6 +663,7 @@
         renderCategoriesGrid();
         renderPromoPagesGrid();
         renderArticlesGrid();
+        renderReelsGrid();
         renderActivityLog();
     }
 
@@ -1326,6 +1379,108 @@
         });
     }
 
+    function renderReelsGrid() {
+        const grid = document.getElementById('gridReels');
+        const searchEl = document.getElementById('searchReels');
+        if (!grid) return;
+
+        const reelsArr = Array.isArray(state.reels) ? state.reels : [];
+        const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+        const list = reelsArr
+            .map((item, idx) => ({ item, idx }))
+            .filter(({ item }) => {
+                if (!q) return true;
+                return `${item.url || ''} ${item.tag || ''} ${item.caption || ''} ${item.shortcode || ''}`.toLowerCase().includes(q);
+            });
+
+        grid.innerHTML = '';
+        if (list.length === 0) {
+            grid.innerHTML = '<div class="adm-empty-state">Belum ada Instagram Reels. Tempel URL Instagram di kotak atas lalu klik <strong>Tambah &amp; Tampilkan</strong>.</div>';
+            return;
+        }
+
+        const heartSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#FF3040" stroke="#FFFFFF" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>';
+
+        list.forEach(({ item, idx }) => {
+            const parsed = parseReelUrlClient(item.url || '');
+            const typeBadge = parsed.type === 'embed'
+                ? (parsed.ig_kind === 'p' ? 'IG POST' : 'IG REEL')
+                : (parsed.type === 'image' ? 'FOTO' : 'VIDEO');
+
+            let mediaHtml = '';
+            if (parsed.type === 'embed' && parsed.embed_url) {
+                mediaHtml = `<iframe src="${escapeHtml(parsed.embed_url)}" loading="lazy" scrolling="no" frameborder="0" allowtransparency="true" title="Preview Instagram ${escapeHtml(parsed.shortcode)}"></iframe>`;
+            } else if (parsed.type === 'image') {
+                mediaHtml = `<img class="js-reel-img" alt="${escapeHtml(item.tag || 'Foto Reels')}">`;
+            } else {
+                mediaHtml = `<video src="${escapeHtml(item.url || '')}" muted playsinline preload="metadata"></video>`;
+            }
+
+            const card = document.createElement('article');
+            card.className = 'adm-item-card';
+            card.innerHTML = `
+                <div class="adm-reel-card-media">
+                    ${mediaHtml}
+                    <span class="adm-drag-handle" title="Seret untuk ubah urutan">${GRIP_SVG}</span>
+                    <span class="adm-media-badge">${escapeHtml(typeBadge)}</span>
+                    <span class="adm-reel-center-heart-mini" title="Tombol Like Instagram di tengah kotak">${heartSvg}<span>${Number(item.likes) || 0}</span></span>
+                </div>
+                <div class="adm-card-body">
+                    <h3 class="adm-card-title">${escapeHtml(item.tag || parsed.detectLabel)}</h3>
+                    <span class="adm-reel-url-chip" title="${escapeHtml(item.url || '')}">${escapeHtml(item.url || '')}</span>
+                    <p class="adm-card-desc">${escapeHtml(item.caption || 'Postingan resmi @amanmart.official di Instagram.')}</p>
+                    <div class="adm-card-actions">
+                        <button type="button" class="adm-btn adm-btn-xs adm-btn-secondary" data-move="-1" ${idx === 0 ? 'disabled' : ''}>&larr;</button>
+                        <button type="button" class="adm-btn adm-btn-xs adm-btn-secondary" data-move="1" ${idx === reelsArr.length - 1 ? 'disabled' : ''}>&rarr;</button>
+                        <a href="${escapeHtml(item.instagram_url || item.url || IG_PROFILE_FALLBACK)}" target="_blank" rel="noopener noreferrer" class="adm-btn adm-btn-xs adm-btn-secondary">Buka</a>
+                        <button type="button" class="adm-btn adm-btn-xs adm-btn-secondary" data-action="edit">Edit</button>
+                        <button type="button" class="adm-btn adm-btn-xs adm-btn-danger" data-action="delete">Hapus</button>
+                    </div>
+                </div>
+            `;
+
+            if (parsed.type === 'image') {
+                applySafeImg(card.querySelector('.js-reel-img'), item.url || '');
+            }
+
+            bindDragSortable(card, 'reels', idx);
+
+            card.querySelectorAll('[data-move]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const delta = Number(btn.dataset.move);
+                    const target = idx + delta;
+                    if (target < 0 || target >= reelsArr.length) return;
+                    const nextArr = [...reelsArr];
+                    [nextArr[idx], nextArr[target]] = [nextArr[target], nextArr[idx]];
+                    try {
+                        await saveSectionToServer({ reels: nextArr }, 'Urutan Instagram Reels diperbarui.');
+                    } catch (err) {
+                        showToast(err.message, true);
+                    }
+                });
+            });
+
+            card.querySelector('[data-action="edit"]').addEventListener('click', () => openEditorModal('reels', idx, false));
+            card.querySelector('[data-action="delete"]').addEventListener('click', async () => {
+                const ok = await admConfirm({
+                    title: 'Hapus Item Reels?',
+                    message: `Item "${item.tag || item.url}" akan dihapus dari showcase Instagram Reels.`,
+                    confirmText: 'Ya, Hapus',
+                    variant: 'danger'
+                });
+                if (!ok) return;
+                const nextArr = reelsArr.filter((_, i) => i !== idx);
+                try {
+                    await saveSectionToServer({ reels: nextArr }, 'Item Instagram Reels berhasil dihapus.', 'danger');
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
     // =========================================================
     // 6. INTERACTIVE CHIP BUILDER & MEDIA STRIP
     // =========================================================
@@ -1604,6 +1759,45 @@
                 </div>
             `;
             applySafeImg(stage.querySelector('img'), imgUrl);
+        } else if (section === 'reels') {
+            const rawUrl = (document.getElementById('edReelUrl')?.value || '').trim();
+            const parsed = parseReelUrlClient(rawUrl);
+            const tag = (document.getElementById('edReelTag')?.value || '').trim() || (parsed.type === 'embed' ? (parsed.ig_kind === 'p' ? 'Instagram Post' : 'Instagram Reel') : 'Reels Amanmart');
+            const caption = (document.getElementById('edReelCaption')?.value || '').trim() || 'Postingan resmi @amanmart.official di Instagram.';
+            const likes = Math.max(0, Number(document.getElementById('edReelLikes')?.value) || 128);
+            const detectHint = document.getElementById('edReelDetectHint');
+            if (detectHint) {
+                detectHint.textContent = rawUrl ? `Terdeteksi otomatis: ${parsed.detectLabel}` : 'Otomatis mendeteksi Embed Reel/Post Instagram, Video MP4, atau Foto.';
+            }
+
+            let mediaTag = '';
+            if (parsed.type === 'image' && rawUrl) {
+                mediaTag = `<img class="js-reel-prev-img" alt="${escapeHtml(tag)}">`;
+            } else if (parsed.type === 'video' && rawUrl) {
+                mediaTag = `<video src="${escapeHtml(rawUrl)}" muted playsinline preload="metadata"></video>`;
+            }
+
+            stage.innerHTML = `
+                <div class="adm-wysiwyg-reel">
+                    <div class="adm-wysiwyg-reel-inner">
+                        ${mediaTag}
+                        <div class="adm-wysiwyg-reel-top">
+                            <span class="adm-wysiwyg-reel-pill">${escapeHtml(parsed.type === 'embed' ? (parsed.ig_kind === 'p' ? 'IG Post' : 'IG Reel') : 'Reels')}</span>
+                        </div>
+                        <span class="adm-reel-center-heart-mini">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="#FF3040" stroke="#FFFFFF" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                            <span>${likes}</span>
+                        </span>
+                        <div class="adm-wysiwyg-reel-foot">
+                            <span>${escapeHtml(tag)}</span>
+                            <p>${escapeHtml(caption)}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            if (parsed.type === 'image' && rawUrl) {
+                applySafeImg(stage.querySelector('.js-reel-prev-img'), rawUrl);
+            }
         }
     }
 
@@ -1628,18 +1822,21 @@
         const grpCategory = document.getElementById('edFieldsCategory');
         const grpPromoPage = document.getElementById('edFieldsPromoPage');
         const grpArticle = document.getElementById('edFieldsArticle');
+        const grpReel = document.getElementById('edFieldsReel');
+        const isReel = section === 'reels';
 
         if (secInput) secInput.value = section;
         if (idxInput) idxInput.value = String(index);
         if (imgFileInput) imgFileInput.value = '';
         if (imgStatus) imgStatus.textContent = 'JPG, PNG, WebP, GIF • Maksimal 5MB';
 
-        if (singleImgBlock) singleImgBlock.hidden = isPromoPage;
+        if (singleImgBlock) singleImgBlock.hidden = isPromoPage || isReel;
         if (grpCatalog) grpCatalog.hidden = section !== 'catalog';
         if (grpPromo) grpPromo.hidden = section !== 'promo';
         if (grpCategory) grpCategory.hidden = section !== 'categories';
         if (grpPromoPage) grpPromoPage.hidden = !isPromoPage;
         if (grpArticle) grpArticle.hidden = section !== 'articles';
+        if (grpReel) grpReel.hidden = !isReel;
 
         let currentImg = '';
 
@@ -1742,9 +1939,18 @@
             document.getElementById('edArtExcerpt').value = art ? (art.excerpt || '') : '';
             document.getElementById('edArtBody').value = art && Array.isArray(art.body) ? art.body.join('\n\n') : '';
             currentImg = art ? (art.image || '') : '';
+        } else if (section === 'reels') {
+            const reelsArr = Array.isArray(state.reels) ? state.reels : [];
+            const reel = isEdit ? reelsArr[index] : null;
+            if (pillEl) pillEl.textContent = 'INSTAGRAM REELS';
+            if (titleEl) titleEl.textContent = isEdit ? 'Edit Item Instagram Reels' : 'Tambah Instagram Reels via URL';
+            document.getElementById('edReelUrl').value = reel ? (reel.url || '') : '';
+            document.getElementById('edReelTag').value = reel ? (reel.tag || '') : '';
+            document.getElementById('edReelCaption').value = reel ? (reel.caption || '') : '';
+            document.getElementById('edReelLikes').value = reel && typeof reel.likes === 'number' ? String(reel.likes) : '128';
         }
 
-        if (!isPromoPage) {
+        if (!isPromoPage && !isReel) {
             if (imgUrlInput) imgUrlInput.value = currentImg || '';
             applySafeImg(previewImg, currentImg);
             renderMediaStrip(currentImg);
@@ -1752,7 +1958,10 @@
         renderEditorLivePreview();
 
         modal.hidden = false;
-        if (focusImage && !isPromoPage && imgUrlInput) {
+        if (isReel) {
+            const reelUrlIn = document.getElementById('edReelUrl');
+            if (reelUrlIn) setTimeout(() => reelUrlIn.focus(), 60);
+        } else if (focusImage && !isPromoPage && imgUrlInput) {
             setTimeout(() => imgUrlInput.focus(), 60);
         }
     }
@@ -1902,7 +2111,11 @@
             'edArtReadTime',
             'edArtDate',
             'edArtAuthor',
-            'edArtExcerpt'
+            'edArtExcerpt',
+            'edReelUrl',
+            'edReelTag',
+            'edReelCaption',
+            'edReelLikes'
         ].forEach((id) => {
             document.getElementById(id)?.addEventListener('input', () => {
                 if (id === 'edImageUrl') {
@@ -2290,6 +2503,43 @@
                         isEdit ? `Artikel "${title}" diperbarui.` : `Artikel "${title}" diterbitkan.`
                     );
                     closeEditorModal();
+                } else if (section === 'reels') {
+                    const rawUrl = (document.getElementById('edReelUrl')?.value || '').trim();
+                    if (!rawUrl) {
+                        showToast('URL Instagram, video, atau foto wajib diisi.', true);
+                        return;
+                    }
+                    const parsed = parseReelUrlClient(rawUrl);
+                    const tag = (document.getElementById('edReelTag')?.value || '').trim();
+                    const caption = (document.getElementById('edReelCaption')?.value || '').trim();
+                    const likesRaw = Number(document.getElementById('edReelLikes')?.value);
+                    const likes = Number.isFinite(likesRaw) && likesRaw >= 0 ? Math.round(likesRaw) : 128;
+
+                    const nextArr = [...(Array.isArray(state.reels) ? state.reels : [])];
+                    const nextObj = {
+                        id: (isEdit && nextArr[index] && nextArr[index].id) ? nextArr[index].id : ('reel-' + Date.now()),
+                        url: parsed.url,
+                        type: parsed.type,
+                        ig_kind: parsed.ig_kind,
+                        shortcode: parsed.shortcode,
+                        embed_url: parsed.embed_url,
+                        instagram_url: parsed.instagram_url,
+                        tag,
+                        caption,
+                        likes
+                    };
+
+                    if (isEdit && nextArr[index]) {
+                        nextArr[index] = nextObj;
+                    } else {
+                        nextArr.unshift(nextObj);
+                    }
+
+                    await saveSectionToServer(
+                        { reels: nextArr },
+                        isEdit ? 'Item Instagram Reels diperbarui.' : 'Instagram Reels berhasil ditambahkan & tampil di web.'
+                    );
+                    closeEditorModal();
                 }
             } catch (err) {
                 if (err.message !== 'Unauthorized') {
@@ -2315,11 +2565,13 @@
             { group: 'Navigasi', title: 'Kategori Unggulan', desc: `${state.categories.length} kartu kategori`, badge: 'Tab', run: () => switchTab('categories') },
             { group: 'Navigasi', title: 'Mailer Promo Page (promo-kategori.php)', desc: `${Object.keys(state.promo_pages || {}).length} halaman kategori`, badge: 'Tab', run: () => switchTab('promo_pages') },
             { group: 'Navigasi', title: 'News & Artikel Amanmart', desc: `${(state.articles || []).length} artikel terbit`, badge: 'Tab', run: () => switchTab('articles') },
+            { group: 'Navigasi', title: 'Instagram Reels Showcase', desc: `${(state.reels || []).length} video / post IG aktif`, badge: 'Tab', run: () => switchTab('reels') },
             { group: 'Aksi Cepat', title: 'Tambah Kartu Katalog Baru', desc: 'Buka studio editor katalog', badge: 'Create', run: () => { switchTab('catalog'); openEditorModal('catalog', -1); } },
             { group: 'Aksi Cepat', title: 'Tambah Slide Banner Promo', desc: 'Buat banner hero diskon baru', badge: 'Create', run: () => { switchTab('promo'); openEditorModal('promo', -1); } },
             { group: 'Aksi Cepat', title: 'Tambah Kategori Unggulan', desc: 'Buat kartu kategori baru', badge: 'Create', run: () => { switchTab('categories'); openEditorModal('categories', -1); } },
             { group: 'Aksi Cepat', title: 'Tambah Halaman Mailer Promo', desc: 'Atur mailer kiri & kanan baru', badge: 'Create', run: () => { switchTab('promo_pages'); openEditorModal('promo_pages', ''); } },
             { group: 'Aksi Cepat', title: 'Tulis Artikel Baru', desc: 'Terbitkan berita atau tips Amanmart', badge: 'Create', run: () => { switchTab('articles'); openEditorModal('articles', -1); } },
+            { group: 'Aksi Cepat', title: 'Tambah Instagram Reels via URL', desc: 'Tempel URL postingan/Reels Instagram', badge: 'Create', run: () => { switchTab('reels'); document.getElementById('quickReelUrlInput')?.focus(); } },
             { group: 'Alat Studio', title: 'Buka Live Storefront Preview', desc: 'Cek Beranda / Promo Kategori di Desktop & HP', badge: 'Preview', run: () => openLivePreviewDrawer() },
             { group: 'Alat Studio', title: 'Live Preview promo-kategori.php', desc: 'Lihat halaman mailer promo secara langsung', badge: 'Preview', run: () => openLivePreviewDrawer('promo-kategori.php') },
             { group: 'Alat Studio', title: 'Ubah Tema Siang / Malam', desc: 'Ganti mode pencahayaan studio', badge: 'Theme', run: () => toggleTheme() },
@@ -2517,6 +2769,7 @@
             else if (currentTab === 'categories') openEditorModal('categories', -1);
             else if (currentTab === 'promo_pages') openEditorModal('promo_pages', '');
             else if (currentTab === 'articles') openEditorModal('articles', -1);
+            else if (currentTab === 'reels') openEditorModal('reels', -1);
             else {
                 switchTab('catalog');
                 openEditorModal('catalog', -1);
@@ -2619,7 +2872,7 @@
         });
 
         // Search inputs
-        ['searchCatalog', 'searchPromo', 'searchCategories', 'searchPromoPages', 'searchArticles'].forEach((id) => {
+        ['searchCatalog', 'searchPromo', 'searchCategories', 'searchPromoPages', 'searchArticles', 'searchReels'].forEach((id) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener('input', () => {
@@ -2628,6 +2881,7 @@
                 if (id === 'searchCategories') renderCategoriesGrid();
                 if (id === 'searchPromoPages') renderPromoPagesGrid();
                 if (id === 'searchArticles') renderArticlesGrid();
+                if (id === 'searchReels') renderReelsGrid();
             });
         });
 
@@ -2637,6 +2891,74 @@
         document.getElementById('addCategoryBtn')?.addEventListener('click', () => openEditorModal('categories', -1));
         document.getElementById('addPromoPageBtn')?.addEventListener('click', () => openEditorModal('promo_pages', ''));
         document.getElementById('addArticleBtn')?.addEventListener('click', () => openEditorModal('articles', -1));
+        document.getElementById('addReelBtn')?.addEventListener('click', () => openEditorModal('reels', -1));
+
+        // Quick URL-Only Add for Instagram Reels
+        const quickReelForm = document.getElementById('quickReelForm');
+        const quickReelInput = document.getElementById('quickReelUrlInput');
+        const quickReelBadge = document.getElementById('quickReelDetectBadge');
+        const quickReelBtn = document.getElementById('quickReelAddBtn');
+
+        quickReelInput?.addEventListener('input', () => {
+            const val = quickReelInput.value.trim();
+            if (!quickReelBadge) return;
+            if (!val) {
+                quickReelBadge.className = 'adm-reel-detect-badge';
+                quickReelBadge.textContent = 'Tempel URL Instagram / MP4 / Foto';
+                return;
+            }
+            const parsed = parseReelUrlClient(val);
+            quickReelBadge.className = `adm-reel-detect-badge ${parsed.detectClass}`;
+            quickReelBadge.textContent = `Terdeteksi: ${parsed.detectLabel}`;
+        });
+
+        quickReelForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rawUrl = (quickReelInput ? quickReelInput.value : '').trim();
+            if (!rawUrl) {
+                showToast('Tempel URL Instagram (Reel/Post), video MP4, atau foto terlebih dahulu.', true);
+                quickReelInput?.focus();
+                return;
+            }
+            const parsed = parseReelUrlClient(rawUrl);
+            const origHtml = quickReelBtn ? quickReelBtn.innerHTML : '';
+            if (quickReelBtn) {
+                quickReelBtn.disabled = true;
+                quickReelBtn.textContent = 'Menyimpan...';
+            }
+            try {
+                const nextArr = [
+                    {
+                        id: 'reel-' + Date.now(),
+                        url: parsed.url,
+                        type: parsed.type,
+                        ig_kind: parsed.ig_kind,
+                        shortcode: parsed.shortcode,
+                        embed_url: parsed.embed_url,
+                        instagram_url: parsed.instagram_url,
+                        tag: '',
+                        caption: '',
+                        likes: 128
+                    },
+                    ...(Array.isArray(state.reels) ? state.reels : [])
+                ];
+                await saveSectionToServer({ reels: nextArr }, `${parsed.detectLabel} berhasil ditambahkan & langsung tampil di web.`);
+                if (quickReelInput) quickReelInput.value = '';
+                if (quickReelBadge) {
+                    quickReelBadge.className = 'adm-reel-detect-badge';
+                    quickReelBadge.textContent = 'Tempel URL Instagram / MP4 / Foto';
+                }
+            } catch (err) {
+                if (err.message !== 'Unauthorized') {
+                    showToast(err.message || 'Gagal menambah item Reels.', true);
+                }
+            } finally {
+                if (quickReelBtn) {
+                    quickReelBtn.disabled = false;
+                    quickReelBtn.innerHTML = origHtml;
+                }
+            }
+        });
 
         // Countdown Form Live Preview & Presets
         [

@@ -25,15 +25,15 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
     <title>Amanmart - <?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=<?= (int)@filemtime(__DIR__ . '/assets/css/style.css'); ?>">
 </head>
 <body data-wa="<?= htmlspecialchars($wa_number, ENT_QUOTES, 'UTF-8'); ?>" data-kategori="<?= htmlspecialchars($kategori_param, ENT_QUOTES, 'UTF-8'); ?>">
 
     <!-- Sticky/Fixed Navbar (Sama dengan halaman utama) -->
     <nav class="navbar navbar-light" id="mainNavbar">
         <a href="index.php#home" class="logo">
-            <img src="assets/images/logo1.png" alt="Amanmart Logo">
+            <img src="assets/images/logo1.png" alt="Amanmart Logo" decoding="async" fetchpriority="high">
         </a>
 
         <!-- Tombol Hamburger untuk versi HP -->
@@ -75,7 +75,7 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
                 <!-- KOLOM KIRI: Poster Mailer / Flyer Promo Vertikal -->
                 <div class="flyer-poster-card<?= $isLeftFullMailer ? ' is-full-mailer' : ''; ?>" id="flyerCard" role="button" tabindex="0" title="Klik untuk memperbesar mailer promo">
                     <?php if ($isLeftFullMailer): ?>
-                        <img id="flyerPosterImg" class="flyer-full-mailer-img" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?> - Mailer Promo Amanmart">
+                        <img id="flyerPosterImg" class="flyer-full-mailer-img" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?> - Mailer Promo Amanmart" decoding="async" fetchpriority="high">
                         <span class="flyer-period-tag flyer-mailer-float-tag"><?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></span>
                         <button type="button" class="btn-zoom-flyer" id="zoomFlyerBtn">
                             Perbesar Mailer &#128269;
@@ -116,7 +116,7 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
                         </div>
 
                         <div class="flyer-photo-footer">
-                            <img id="flyerPosterImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Poster Flyer Promo Amanmart">
+                            <img id="flyerPosterImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Poster Flyer Promo Amanmart" decoding="async" fetchpriority="high">
                             <button type="button" class="btn-zoom-flyer" id="zoomFlyerBtn">
                                 Perbesar Flyer &#128269;
                             </button>
@@ -129,7 +129,7 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
 
                     <!-- Kotak Kecil Kanan Atas: Gambar Mailer Promo atau Headline Banner -->
                     <div class="headline-banner-card<?= $isRightFullMailer ? ' is-full-mailer' : ''; ?>" id="headlineBannerCard"<?= $isRightFullMailer ? ' role="button" tabindex="0" title="Klik untuk memperbesar gambar mailer promo"' : ''; ?>>
-                        <img id="headlineBannerImg" src="<?= htmlspecialchars((string)$current_promo['banner_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['headline'], ENT_QUOTES, 'UTF-8'); ?>">
+                        <img id="headlineBannerImg" src="<?= htmlspecialchars((string)$current_promo['banner_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars((string)$current_promo['headline'], ENT_QUOTES, 'UTF-8'); ?>" decoding="async">
                         <?php if ($isRightFullMailer): ?>
                             <button type="button" class="btn-zoom-flyer btn-zoom-banner" id="zoomBannerBtn">
                                 Perbesar &#128269;
@@ -186,7 +186,7 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
                 <h3 id="lightboxTitle"><?= htmlspecialchars((string)$current_promo['badge'], ENT_QUOTES, 'UTF-8'); ?> — <?= htmlspecialchars((string)$current_promo['periode'], ENT_QUOTES, 'UTF-8'); ?></h3>
             </div>
             <div class="lightbox-content<?= empty($promoItems) ? ' is-poster-only' : ''; ?>" id="lightboxContent">
-                <img id="lightboxImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Full Mailer Promo">
+                <img id="lightboxImg" src="<?= htmlspecialchars((string)$current_promo['flyer_img'], ENT_QUOTES, 'UTF-8'); ?>" alt="Full Mailer Promo" loading="lazy" decoding="async">
                 <?php if (!empty($promoItems)): ?>
                 <div class="lightbox-list" id="lightboxList">
                     <h4>Daftar Produk Promo Kategori Ini:</h4>
@@ -228,8 +228,20 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
             }
 
             if (navbar) {
-                const applyScroll = () => navbar.classList.toggle('scrolled', window.scrollY > 40);
-                window.addEventListener('scroll', applyScroll, { passive: true });
+                // PERF: Throttle listener scroll navbar via rAF + cek perubahan state
+                let navScrollRaf = null;
+                let wasScrolled = false;
+                const applyScroll = () => {
+                    navScrollRaf = null;
+                    const scrolled = window.scrollY > 40;
+                    if (scrolled !== wasScrolled) {
+                        wasScrolled = scrolled;
+                        navbar.classList.toggle('scrolled', scrolled);
+                    }
+                };
+                window.addEventListener('scroll', () => {
+                    if (navScrollRaf === null) navScrollRaf = window.requestAnimationFrame(applyScroll);
+                }, { passive: true });
                 applyScroll();
             }
         })();
@@ -240,6 +252,6 @@ $promoItems        = is_array($current_promo['items'] ?? null) ? $current_promo[
         window.__AMANMART_CONTENT__ = <?= json_encode($siteContent, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
     </script>
 
-    <script src="config/app.js"></script>
+    <script src="config/app.js?v=<?= (int)@filemtime(__DIR__ . '/config/app.js'); ?>" defer></script>
 </body>
 </html>

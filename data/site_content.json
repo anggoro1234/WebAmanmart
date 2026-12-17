@@ -346,5 +346,67 @@
                 "Pastikan logo halal resmi tercantum jelas, cek tanggal baik digunakan sebelum, serta perhatikan takaran saji pada tabel informasi nilai gizi."
             ]
         }
+    ],
+    "reels": [
+        {
+            "id": "reel-2",
+            "url": "https://www.instagram.com/reel/Dg4uK-shhVD/",
+            "type": "embed",
+            "ig_kind": "reel",
+            "shortcode": "Dg4uK-shhVD",
+            "embed_url": "https://www.instagram.com/reel/Dg4uK-shhVD/embed/",
+            "instagram_url": "https://www.instagram.com/reel/Dg4uK-shhVD/",
+            "tag": "Sayur & Buah",
+            "caption": "Sayuran hijau segar, buah pilihan, dan produk UMKM lokal berkualitas halal.",
+            "likes": 142
+        },
+        {
+            "id": "reel-1",
+            "url": "https://www.instagram.com/reel/Dg94wLDM_l-/",
+            "type": "embed",
+            "ig_kind": "reel",
+            "shortcode": "Dg94wLDM_l-",
+            "embed_url": "https://www.instagram.com/reel/Dg94wLDM_l-/embed/",
+            "instagram_url": "https://www.instagram.com/reel/Dg94wLDM_l-/",
+            "tag": "Segar Harian",
+            "caption": "Kebutuhan pokok & produk segar pilihan tersedia setiap pagi di gerai Amanmart.",
+            "likes": 184
+        },
+        {
+            "id": "reel-3",
+            "url": "https://www.instagram.com/reel/DgzCTrTh7Yb/",
+            "type": "embed",
+            "ig_kind": "reel",
+            "shortcode": "DgzCTrTh7Yb",
+            "embed_url": "https://www.instagram.com/reel/DgzCTrTh7Yb/embed/",
+            "instagram_url": "https://www.instagram.com/reel/DgzCTrTh7Yb/",
+            "tag": "Belanja Keluarga",
+            "caption": "Belanja akhir pekan bersama keluarga jadi lebih nyaman, bersih, dan hemat.",
+            "likes": 216
+        },
+        {
+            "id": "reel-4",
+            "url": "https://www.instagram.com/reel/Dgr2RvABsGG/",
+            "type": "embed",
+            "ig_kind": "reel",
+            "shortcode": "Dgr2RvABsGG",
+            "embed_url": "https://www.instagram.com/reel/Dgr2RvABsGG/embed/",
+            "instagram_url": "https://www.instagram.com/reel/Dgr2RvABsGG/",
+            "tag": "Roti & Dapur",
+            "caption": "Roti hangat, bahan masakan lengkap, dan perlengkapan rumah tangga di setiap rak.",
+            "likes": 165
+        },
+        {
+            "id": "reel-5",
+            "url": "https://www.instagram.com/reel/Dgokz0FxELz/",
+            "type": "embed",
+            "ig_kind": "reel",
+            "shortcode": "Dgokz0FxELz",
+            "embed_url": "https://www.instagram.com/reel/Dgokz0FxELz/embed/",
+            "instagram_url": "https://www.instagram.com/reel/Dgokz0FxELz/",
+            "tag": "Minuman Segar",
+            "caption": "Awali pagi lebih segar dengan minuman dingin, susu, dan promo sarapan pilihan.",
+            "likes": 129
+        }
     ]
 }

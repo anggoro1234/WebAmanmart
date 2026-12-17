@@ -146,6 +146,8 @@ if ($action === 'reset_content') {
         $current['promo_pages'] = $defaults['promo_pages'];
     } elseif ($section === 'articles') {
         $current['articles'] = $defaults['articles'];
+    } elseif ($section === 'reels') {
+        $current['reels'] = $defaults['reels'];
     } else {
         $current = $defaults;
     }
@@ -186,6 +188,9 @@ if ($action === 'save_content') {
     }
     if (isset($payload['articles']) && is_array($payload['articles'])) {
         $current['articles'] = $payload['articles'];
+    }
+    if (isset($payload['reels']) && is_array($payload['reels'])) {
+        $current['reels'] = $payload['reels'];
     }
 
     $result = amanmart_save_content($current);

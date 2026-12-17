@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 function createChickenTextures() {
-    const size = 512;
+    const size = 256;
     const colorCanvas = document.createElement('canvas');
     const bumpCanvas = document.createElement('canvas');
     colorCanvas.width = bumpCanvas.width = size;
@@ -30,11 +30,11 @@ function createChickenTextures() {
     bCtx.fillStyle = '#808080';
     bCtx.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 80; i++) {
         const x = Math.random() * size;
         const y = Math.random() * size;
-        const r = 18 + Math.random() * 44;
-        const g = cCtx.createRadialGradient(x, y, 2, x, y, r);
+        const r = 10 + Math.random() * 24;
+        const g = cCtx.createRadialGradient(x, y, 1, x, y, r);
         g.addColorStop(
             0,
             Math.random() > 0.45 ? 'rgba(232, 148, 132, 0.14)' : 'rgba(252, 224, 194, 0.16)'
@@ -46,12 +46,12 @@ function createChickenTextures() {
         cCtx.fill();
     }
 
-    const step = 12;
+    const step = 8;
     for (let y = 0; y < size; y += step) {
         for (let x = 0; x < size; x += step) {
-            const jitterX = x + (Math.random() - 0.5) * 6;
-            const jitterY = y + (Math.random() - 0.5) * 6;
-            const rad = 1.6 + Math.random() * 1.1;
+            const jitterX = x + (Math.random() - 0.5) * 4;
+            const jitterY = y + (Math.random() - 0.5) * 4;
+            const rad = 1.0 + Math.random() * 0.8;
 
             const bGrad = bCtx.createRadialGradient(jitterX, jitterY, 0.2, jitterX, jitterY, rad * 1.5);
             bGrad.addColorStop(0, 'rgba(235, 235, 235, 0.85)');
@@ -149,7 +149,7 @@ function createHalalLabelTexture() {
 
     const labelTex = new THREE.CanvasTexture(labelCanvas);
     labelTex.colorSpace = THREE.SRGBColorSpace;
-    labelTex.anisotropy = 8;
+    labelTex.anisotropy = 4;
     return labelTex;
 }
 
@@ -443,11 +443,7 @@ function buildInteractiveSpotlightRig(scene) {
     const spotLight = new THREE.SpotLight(0xfff4dd, 0.0, 4.5, Math.PI * 0.22, 0.85, 2.0);
     spotLight.position.set(0, 1.35, 0);
     spotLight.target = spotTarget;
-    spotLight.castShadow = true;
-    spotLight.shadow.mapSize.set(512, 512);
-    spotLight.shadow.camera.near = 0.25;
-    spotLight.shadow.camera.far = 3.2;
-    spotLight.shadow.bias = -0.0008;
+    spotLight.castShadow = false;
     scene.add(spotLight);
 
     // 2. Lingkaran sorotan lembut statis di pusat permukaan podium
@@ -500,13 +496,15 @@ function initFreshChickenShowcase() {
         let defaultDist = calcFitDistance(initAspect);
         camera.position.copy(targetVec).addScaledVector(baseDir, defaultDist);
 
+        const getOptimalDpr = () => Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.25 : 1.5);
+
         const renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
             powerPreference: 'high-performance'
         });
         renderer.setSize(initW, initH);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(getOptimalDpr());
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 0.86;
         renderer.shadowMap.enabled = true;
@@ -521,7 +519,7 @@ function initFreshChickenShowcase() {
         const keyLight = new THREE.DirectionalLight(0xfff2e2, 1.05);
         keyLight.position.set(1.4, 2.2, 1.6);
         keyLight.castShadow = true;
-        keyLight.shadow.mapSize.set(1024, 1024);
+        keyLight.shadow.mapSize.set(512, 512);
         keyLight.shadow.bias = -0.0005;
         scene.add(keyLight);
 
@@ -628,8 +626,10 @@ function initFreshChickenShowcase() {
             }
         });
 
-        // Responsive sizing + update batas zoom & framing secara proporsional
+        // Responsive sizing ter-debounce rAF + update batas zoom & framing secara proporsional
+        let resizeRaf = null;
         const updateSize = () => {
+            resizeRaf = null;
             const w = Math.max(1, container.clientWidth);
             const h = Math.max(1, container.clientHeight);
             const nextAspect = w / h;
@@ -637,7 +637,6 @@ function initFreshChickenShowcase() {
             defaultDist = calcFitDistance(nextAspect);
             camera.aspect = nextAspect;
 
-            // Pertahankan rasio zoom pengguna relatif terhadap defaultDist
             const currentOffset = camera.position.clone().sub(controls.target);
             const ratio = prevDefault > 0 ? currentOffset.length() / prevDefault : 1;
             controls.minDistance = defaultDist * 0.45;
@@ -647,43 +646,56 @@ function initFreshChickenShowcase() {
 
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(getOptimalDpr());
             controls.update();
+        };
+        const scheduleResize = () => {
+            if (resizeRaf === null) {
+                resizeRaf = window.requestAnimationFrame(updateSize);
+            }
         };
 
         if ('ResizeObserver' in window) {
-            const ro = new ResizeObserver(updateSize);
+            const ro = new ResizeObserver(scheduleResize);
             ro.observe(container);
         } else {
-            window.addEventListener('resize', updateSize, { passive: true });
-        }
-
-        // Auto-pause render loop saat di luar layar
-        let isVisible = true;
-        if ('IntersectionObserver' in window) {
-            const io = new IntersectionObserver(
-                (entries) => {
-                    isVisible = entries.some((entry) => entry.isIntersecting);
-                },
-                { threshold: 0.02 }
-            );
-            io.observe(container);
+            window.addEventListener('resize', scheduleResize, { passive: true });
         }
 
         if (parentCard) parentCard.classList.add('has-3d-ready');
         container.classList.add('is-ready');
 
         const clock = new THREE.Clock();
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) controls.autoRotate = false;
+
         let hoverLift = 0;
-        let currentGlow = 0.9;
+        let currentGlow = 0.85;
         let spotPower = 0;
+        let isVisible = true;
+        let rafId = null;
+        let lastRenderTime = 0;
+        let boostUntil = 0;
 
-        const animate = () => {
-            window.requestAnimationFrame(animate);
-            if (!isVisible) return;
-            const delta = Math.min(clock.getDelta(), 0.05);
+        controls.addEventListener('start', () => { boostUntil = performance.now() + 900; });
+        controls.addEventListener('end', () => { boostUntil = performance.now() + 650; });
+        renderer.domElement.addEventListener('wheel', () => { boostUntil = performance.now() + 650; }, { passive: true });
 
-            // Peluruhan halus untuk flash klik jika tidak sedang ditekan
+        const animate = (now) => {
+            rafId = null;
+            if (!isVisible || document.hidden) return;
+            rafId = window.requestAnimationFrame(animate);
+
+            const targetSpot = (isHovered ? 1.0 : 0.0) + (isPressed ? 0.45 : clickPulse * 0.45);
+            const isActiveState = isHovered || isPressed || clickPulse > 0.005 || Math.abs(targetSpot - spotPower) > 0.005 || now < boostUntil;
+
+            if (!isActiveState && lastRenderTime && (now - lastRenderTime) < 31) {
+                return;
+            }
+            lastRenderTime = now;
+
+            const delta = Math.min(clock.getDelta(), 0.06);
+
             if (isPressed) {
                 clickPulse = Math.min(1, clickPulse + delta * 5.0);
             } else if (clickPulse > 0) {
@@ -693,9 +705,8 @@ function initFreshChickenShowcase() {
                 }
             }
 
-            // Transisi intensitas lampu sorot statis (halus & stabil tanpa goyang)
-            const targetSpot = (isHovered ? 1.0 : 0.0) + (isPressed ? 0.45 : clickPulse * 0.45);
-            spotPower += (targetSpot - spotPower) * 0.1;
+            const smoothRate = 1 - Math.pow(0.9, delta * 60);
+            spotPower += (targetSpot - spotPower) * smoothRate;
 
             const clampedHover = Math.min(1, spotPower);
             const surgeBoost = Math.max(0, spotPower - 1.0);
@@ -703,15 +714,14 @@ function initFreshChickenShowcase() {
             spotRig.spotLight.intensity = clampedHover * 1.1 + surgeBoost * 0.85;
             spotRig.poolMat.opacity = clampedHover * 0.2 + surgeBoost * 0.14;
 
-            // Jaga keseimbangan cahaya natural agar ayam 3D tetap tegas, tajam & tidak pernah putih silau
             keyLight.intensity = THREE.MathUtils.lerp(1.05, 0.82, Math.min(1, spotPower / 1.45));
             fillLight.intensity = THREE.MathUtils.lerp(0.34, 0.25, Math.min(1, spotPower / 1.45));
             rimLight.intensity = 0.36 + clampedHover * 0.18 + surgeBoost * 0.14;
 
             const targetLift = isHovered || isPressed ? 0.014 : 0;
             const targetGlow = 0.85 + clampedHover * 0.55 + surgeBoost * 0.45;
-            hoverLift += (targetLift - hoverLift) * 0.08;
-            currentGlow += (targetGlow - currentGlow) * 0.09;
+            hoverLift += (targetLift - hoverLift) * 0.1;
+            currentGlow += (targetGlow - currentGlow) * 0.1;
 
             glowRingMat.emissiveIntensity = currentGlow;
             baseRingMat.emissiveIntensity = 0.6 + clampedHover * 0.3 + surgeBoost * 0.25;
@@ -721,15 +731,72 @@ function initFreshChickenShowcase() {
             controls.update();
             renderer.render(scene, camera);
         };
-        animate();
+
+        const startLoop = () => {
+            if (rafId !== null || !isVisible || document.hidden) return;
+            clock.getDelta();
+            lastRenderTime = 0;
+            rafId = window.requestAnimationFrame(animate);
+        };
+
+        const stopLoop = () => {
+            if (rafId !== null) {
+                window.cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+        };
+
+        if ('IntersectionObserver' in window) {
+            const io = new IntersectionObserver(
+                (entries) => {
+                    isVisible = entries.some((entry) => entry.isIntersecting);
+                    if (isVisible) startLoop();
+                    else stopLoop();
+                },
+                { threshold: 0.01 }
+            );
+            io.observe(container);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopLoop();
+            else if (isVisible) startLoop();
+        });
+
+        startLoop();
     } catch (err) {
         if (parentCard) parentCard.classList.add('has-3d-error');
         console.warn('[Amanmart 3D Showcase] Fallback ke gambar standar:', err);
     }
 }
 
+function mountChickenShowcaseWhenNear() {
+    const container = document.getElementById('freshChicken3DViewer');
+    if (!container) return;
+    let mounted = false;
+    const mount = () => {
+        if (mounted) return;
+        mounted = true;
+        window.setTimeout(initFreshChickenShowcase, 55);
+    };
+    if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((e) => e.isIntersecting)) {
+                    obs.disconnect();
+                    mount();
+                }
+            },
+            { rootMargin: '280px 0px' }
+        );
+        obs.observe(container);
+    } else {
+        mount();
+    }
+}
+
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initFreshChickenShowcase);
+    document.addEventListener('DOMContentLoaded', mountChickenShowcaseWhenNear);
 } else {
-    initFreshChickenShowcase();
+    mountChickenShowcaseWhenNear();
 }

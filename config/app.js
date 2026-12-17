@@ -301,6 +301,8 @@
             });
         }
 
+        // PERF: Bangun seluruh kartu katalog dalam DocumentFragment (1x reflow) & gunakan lazy/async image
+        const frag = document.createDocumentFragment();
         renderList.forEach(({ item, realIdx }, vIdx) => {
             const card = document.createElement('article');
             card.className = 'catalog-card';
@@ -316,7 +318,7 @@
 
             card.innerHTML = `
                 <div class="card-img-box">
-                    <img src="${escapeHtml(safeImage)}" alt="${safeTitle}" draggable="false" loading="eager">
+                    <img src="${escapeHtml(safeImage)}" alt="${safeTitle}" draggable="false" loading="lazy" decoding="async">
                 </div>
                 <div class="card-desc-box">
                     <h3 class="card-item-title">${safeTitle}</h3>
@@ -358,8 +360,9 @@
                 }
             });
 
-            track.appendChild(card);
+            frag.appendChild(card);
         });
+        track.appendChild(frag);
 
         // Aktifkan tombol panah jika item >= 2
         if (prevBtn) prevBtn.disabled = total < 2;
@@ -587,25 +590,14 @@
         let isHorizontalSwipe = null;
         let dragRafId = null;
 
-        viewport.addEventListener('pointerdown', (e) => {
-            if (catalogItems.length < 2) return;
-            if (e.pointerType === 'mouse' && e.button !== 0) return;
+        // PERF: Pasang listener global pointermove/up/cancel hanya selama drag aktif agar nol overhead saat idle
+        const detachDragListeners = () => {
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', finishDrag);
+            window.removeEventListener('pointercancel', finishDrag);
+        };
 
-            handleSeamlessWrap();
-            cancelAnimationFrame(dragRafId);
-
-            isDragging = true;
-            isHorizontalSwipe = null;
-            startX = e.clientX;
-            startY = e.clientY;
-            deltaX = 0;
-            startTime = Date.now();
-            track.dataset.justDragged = 'false';
-            track.classList.add('is-dragging');
-            track.style.transition = 'none';
-        });
-
-        window.addEventListener('pointermove', (e) => {
+        const onPointerMove = (e) => {
             if (!isDragging) return;
 
             const dx = e.clientX - startX;
@@ -617,6 +609,7 @@
 
             if (isHorizontalSwipe === false) {
                 isDragging = false;
+                detachDragListeners();
                 cancelAnimationFrame(dragRafId);
                 track.classList.remove('is-dragging');
                 updateCarouselPosition(true);
@@ -634,11 +627,12 @@
                 const nextX = Math.round(currentTranslateX + deltaX);
                 track.style.transform = `translate3d(${nextX}px, 0, 0)`;
             });
-        });
+        };
 
         const finishDrag = () => {
             if (!isDragging) return;
             isDragging = false;
+            detachDragListeners();
             cancelAnimationFrame(dragRafId);
             track.classList.remove('is-dragging');
 
@@ -658,17 +652,36 @@
             }, 80);
         };
 
-        window.addEventListener('pointerup', finishDrag);
-        window.addEventListener('pointercancel', finishDrag);
+        viewport.addEventListener('pointerdown', (e) => {
+            if (catalogItems.length < 2) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-        // Re-center saat ukuran jendela berubah
+            handleSeamlessWrap();
+            cancelAnimationFrame(dragRafId);
+
+            isDragging = true;
+            isHorizontalSwipe = null;
+            startX = e.clientX;
+            startY = e.clientY;
+            deltaX = 0;
+            startTime = Date.now();
+            track.dataset.justDragged = 'false';
+            track.classList.add('is-dragging');
+            track.style.transition = 'none';
+
+            window.addEventListener('pointermove', onPointerMove, { passive: true });
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
+        });
+
+        // Re-center saat ukuran jendela berubah (passive listener)
         let resizeTimer = null;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
                 updateCarouselPosition(false);
             }, 80);
-        });
+        }, { passive: true });
     }
 
     // ==========================================
@@ -1351,23 +1364,52 @@
             });
         });
 
+        // PERF: Jeda auto-slide promo saat banner berada di luar viewport atau tab tersembunyi
+        const bannerEl = document.getElementById('promoBanner');
+        let isBannerVisible = !('IntersectionObserver' in window);
+
+        function stopAutoSlide() {
+            if (slideInterval) {
+                clearInterval(slideInterval);
+                slideInterval = null;
+            }
+        }
+
         function restartAutoSlide() {
-            clearInterval(slideInterval);
-            if (slides.length <= 1) return;
+            stopAutoSlide();
+            if (slides.length <= 1 || !isBannerVisible || document.hidden) return;
             slideInterval = setInterval(() => {
                 const next = (currentSlide + 1) % slides.length;
                 goToSlide(next);
             }, 5000);
         }
 
+        if (bannerEl && 'IntersectionObserver' in window) {
+            const promoObs = new IntersectionObserver(
+                (entries) => {
+                    isBannerVisible = entries.some((entry) => entry.isIntersecting);
+                    if (isBannerVisible && !document.hidden) restartAutoSlide();
+                    else stopAutoSlide();
+                },
+                { threshold: 0.05 }
+            );
+            promoObs.observe(bannerEl);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopAutoSlide();
+            else if (isBannerVisible) restartAutoSlide();
+        });
+
         restartAutoSlide();
     }
 
-    // 2. Real-Time Countdown Timer (Dari Dashboard Admin atau Default)
+    // 2. Real-Time Countdown Timer (Hemat CPU: hitung dari target timestamp + jeda saat offscreen)
     function initCountdown() {
         const daysEl = document.getElementById('cdDays');
         const hoursEl = document.getElementById('cdHours');
         const minsEl = document.getElementById('cdMinutes');
+        const timerWrap = document.getElementById('countdownTimer');
 
         if (!daysEl || !hoursEl || !minsEl) return;
 
@@ -1390,23 +1432,56 @@
             totalSeconds = (d * 86400) + (h * 3600) + (m * 60);
         }
 
-        function renderClock() {
-            const d = Math.floor(totalSeconds / 86400);
-            const h = Math.floor((totalSeconds % 86400) / 3600);
-            const m = Math.floor((totalSeconds % 3600) / 60);
+        const endTimestampMs = Date.now() + totalSeconds * 1000;
+        let lastKey = '';
+        let cdInterval = null;
+        let isCdVisible = !('IntersectionObserver' in window);
 
-            daysEl.textContent = String(d);
-            hoursEl.textContent = String(h).padStart(2, '0');
-            minsEl.textContent = String(m).padStart(2, '0');
+        function renderClock() {
+            const rem = Math.max(0, Math.floor((endTimestampMs - Date.now()) / 1000));
+            const d = Math.floor(rem / 86400);
+            const h = Math.floor((rem % 86400) / 3600);
+            const m = Math.floor((rem % 3600) / 60);
+            const key = `${d}:${h}:${m}`;
+            // PERF: Tulis ke DOM hanya saat nilai hari/jam/menit benar-benar berubah
+            if (key !== lastKey) {
+                lastKey = key;
+                daysEl.textContent = String(d);
+                hoursEl.textContent = String(h).padStart(2, '0');
+                minsEl.textContent = String(m).padStart(2, '0');
+            }
+            if (rem <= 0 && cdInterval !== null) {
+                clearInterval(cdInterval);
+                cdInterval = null;
+            }
         }
 
-        renderClock();
-        setInterval(() => {
-            if (totalSeconds > 0) {
-                totalSeconds -= 1;
+        const syncClock = () => {
+            if (isCdVisible && !document.hidden) {
                 renderClock();
+                if (cdInterval === null && endTimestampMs > Date.now()) {
+                    cdInterval = setInterval(renderClock, 1000);
+                }
+            } else if (cdInterval !== null) {
+                clearInterval(cdInterval);
+                cdInterval = null;
             }
-        }, 1000);
+        };
+
+        renderClock();
+        if (timerWrap && 'IntersectionObserver' in window) {
+            const cdObs = new IntersectionObserver(
+                (entries) => {
+                    isCdVisible = entries.some((entry) => entry.isIntersecting);
+                    syncClock();
+                },
+                { threshold: 0.01 }
+            );
+            cdObs.observe(timerWrap);
+        } else {
+            syncClock();
+        }
+        document.addEventListener('visibilitychange', syncClock);
     }
 
     // 3. Interaksi Kartu Kategori & Modal
@@ -1555,23 +1630,57 @@
             }
         }
 
-        function updateDisplay() {
-            const d = Math.floor(remainingSeconds / 86400);
-            const h = Math.floor((remainingSeconds % 86400) / 3600);
-            const m = Math.floor((remainingSeconds % 3600) / 60);
+        // PERF: Hitung dari timestamp akhir & jeda timer saat tab/elemen tidak terlihat
+        const endTimestampMs = Date.now() + remainingSeconds * 1000;
+        let lastKey = '';
+        let promoCdTimer = null;
+        let isTimerVisible = !('IntersectionObserver' in window);
 
-            daysEl.textContent = String(d).padStart(2, '0');
-            hoursEl.textContent = String(h).padStart(2, '0');
-            minsEl.textContent = String(m).padStart(2, '0');
+        function updateDisplay() {
+            const rem = Math.max(0, Math.floor((endTimestampMs - Date.now()) / 1000));
+            const d = Math.floor(rem / 86400);
+            const h = Math.floor((rem % 86400) / 3600);
+            const m = Math.floor((rem % 3600) / 60);
+            const key = `${d}:${h}:${m}`;
+            if (key !== lastKey) {
+                lastKey = key;
+                daysEl.textContent = String(d).padStart(2, '0');
+                hoursEl.textContent = String(h).padStart(2, '0');
+                minsEl.textContent = String(m).padStart(2, '0');
+            }
+            if (rem <= 0 && promoCdTimer !== null) {
+                clearInterval(promoCdTimer);
+                promoCdTimer = null;
+            }
         }
 
-        updateDisplay();
-        setInterval(() => {
-            if (remainingSeconds > 0) {
-                remainingSeconds -= 1;
+        const syncPromoClock = () => {
+            if (isTimerVisible && !document.hidden) {
                 updateDisplay();
+                if (promoCdTimer === null && endTimestampMs > Date.now()) {
+                    promoCdTimer = setInterval(updateDisplay, 1000);
+                }
+            } else if (promoCdTimer !== null) {
+                clearInterval(promoCdTimer);
+                promoCdTimer = null;
             }
-        }, 1000);
+        };
+
+        updateDisplay();
+        const wrap = daysEl.closest('.countdown-wrapper') || daysEl;
+        if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver(
+                (entries) => {
+                    isTimerVisible = entries.some((entry) => entry.isIntersecting);
+                    syncPromoClock();
+                },
+                { threshold: 0.01 }
+            );
+            obs.observe(wrap);
+        } else {
+            syncPromoClock();
+        }
+        document.addEventListener('visibilitychange', syncPromoClock);
     }
 
     // 2. Lightbox Zoom Poster Flyer (Mendukung Mailer Kiri & Mailer Kotak Kanan)
@@ -1827,6 +1936,8 @@
         function renderPills() {
             if (!pillsWrap) return;
             pillsWrap.innerHTML = '';
+            // PERF: Gunakan DocumentFragment agar penyisipan tombol kategori hanya 1x reflow
+            const frag = document.createDocumentFragment();
             getCategories().forEach((cat) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -1837,8 +1948,9 @@
                     renderPills();
                     renderAllArticles();
                 });
-                pillsWrap.appendChild(btn);
+                frag.appendChild(btn);
             });
+            pillsWrap.appendChild(frag);
         }
 
         function matchesFilters(art) {
@@ -1866,7 +1978,7 @@
                     heroWrap.innerHTML = `
                         <article class="am-art-hero-card">
                             <div class="am-art-hero-media" data-open-art="${escapeHtml(hero.id)}">
-                                <img src="${escapeHtml(hero.image || FALLBACK_IMG)}" alt="${escapeHtml(hero.title)}" loading="lazy">
+                                <img src="${escapeHtml(hero.image || FALLBACK_IMG)}" alt="${escapeHtml(hero.title)}" loading="lazy" decoding="async">
                             </div>
                             <div>
                                 <div class="am-art-hero-meta">
@@ -1879,7 +1991,7 @@
                                 <p class="am-art-hero-excerpt">${escapeHtml(hero.excerpt || '')}</p>
                                 <div class="am-art-hero-foot">
                                     <div class="am-art-author">
-                                        <img src="${escapeHtml(hero.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(hero.author || 'Redaksi')}">
+                                        <img src="${escapeHtml(hero.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(hero.author || 'Redaksi')}" loading="lazy" decoding="async">
                                         <div>
                                             <strong>Oleh ${escapeHtml(hero.author || 'Redaksi Amanmart')}</strong>
                                             <span> &bull; ${escapeHtml(hero.author_role || 'Redaksi')}</span>
@@ -1934,6 +2046,8 @@
 
             if (gridEl) {
                 gridEl.innerHTML = '';
+                // PERF: Batch DOM insert dengan DocumentFragment + lazy/async untuk semua foto & avatar artikel
+                const gridFrag = document.createDocumentFragment();
                 visible.forEach((art) => {
                     const isSaved = bookmarkedIds.includes(art.id);
                     const tone = toneClassForCategory(art.category);
@@ -1942,7 +2056,7 @@
                     card.innerHTML = `
                         <div>
                             <div class="am-art-card-media" data-open-art="${escapeHtml(art.id)}">
-                                <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}" loading="lazy">
+                                <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}" loading="lazy" decoding="async">
                                 <button type="button" class="am-art-card-save${isSaved ? ' is-saved' : ''}" data-save-art="${escapeHtml(art.id)}" aria-label="Simpan artikel">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/></svg>
                                 </button>
@@ -1958,7 +2072,7 @@
                         </div>
                         <div class="am-art-card-foot">
                             <div class="am-art-card-author">
-                                <img src="${escapeHtml(art.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(art.author || 'Redaksi')}">
+                                <img src="${escapeHtml(art.author_avatar || FALLBACK_AVATAR)}" alt="${escapeHtml(art.author || 'Redaksi')}" loading="lazy" decoding="async">
                                 <span><strong>${escapeHtml(art.author || 'Redaksi')}</strong> &bull; ${escapeHtml(art.date || '')}</span>
                             </div>
                             <button type="button" class="am-art-read-btn" data-open-art="${escapeHtml(art.id)}">Baca &rarr;</button>
@@ -1974,8 +2088,9 @@
                         el.addEventListener('click', () => openReaderModal(art.id));
                     });
                     card.querySelector('[data-save-art]')?.addEventListener('click', (e) => toggleBookmark(art.id, e));
-                    gridEl.appendChild(card);
+                    gridFrag.appendChild(card);
                 });
+                gridEl.appendChild(gridFrag);
             }
 
             if (emptyEl) {
@@ -2043,7 +2158,8 @@
 
             readerModal.hidden = false;
             if (scrollBox) scrollBox.scrollTop = 0;
-            if (progressBar) progressBar.style.width = '0%';
+            // PERF: Gunakan GPU scaleX alih-alih mutasi style.width
+            if (progressBar) progressBar.style.transform = 'scaleX(0)';
             document.body.style.overflow = 'hidden';
         }
 
@@ -2054,17 +2170,23 @@
             document.body.style.overflow = '';
         }
 
+        let readerScrollRaf = null;
         scrollBox?.addEventListener('scroll', () => {
-            if (!progressBar) return;
-            const max = scrollBox.scrollHeight - scrollBox.clientHeight;
-            const pct = max > 0 ? (scrollBox.scrollTop / max) * 100 : 100;
-            progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-        });
+            if (!progressBar || readerScrollRaf !== null) return;
+            readerScrollRaf = window.requestAnimationFrame(() => {
+                readerScrollRaf = null;
+                const max = scrollBox.scrollHeight - scrollBox.clientHeight;
+                const ratio = max > 0 ? Math.min(1, Math.max(0, scrollBox.scrollTop / max)) : 1;
+                progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+            });
+        }, { passive: true });
 
-        document.getElementById('amReaderFontBtn')?.addEventListener('click', () => {
+        const modalBodyContentEl = document.getElementById('amModalArticleContent');
+        const readerFontBtnEl = document.getElementById('amReaderFontBtn');
+        readerFontBtnEl?.addEventListener('click', () => {
             largeFont = !largeFont;
-            document.getElementById('amModalArticleContent')?.classList.toggle('is-large', largeFont);
-            document.getElementById('amReaderFontBtn')?.classList.toggle('active', largeFont);
+            modalBodyContentEl?.classList.toggle('is-large', largeFont);
+            readerFontBtnEl.classList.toggle('active', largeFont);
         });
 
         document.getElementById('amModalCloseBtn')?.addEventListener('click', closeReaderModal);
@@ -2083,13 +2205,14 @@
                 return;
             }
             drawerList.innerHTML = '';
+            const drawerFrag = document.createDocumentFragment();
             bookmarkedIds.forEach((id) => {
                 const art = articles.find((a) => a.id === id);
                 if (!art) return;
                 const row = document.createElement('div');
                 row.className = 'am-art-saved-item';
                 row.innerHTML = `
-                    <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}">
+                    <img src="${escapeHtml(art.image || FALLBACK_IMG)}" alt="${escapeHtml(art.title)}" loading="lazy" decoding="async">
                     <div class="am-art-saved-info">
                         <span class="am-art-cat-chip">${escapeHtml(art.badge || art.category || 'ARTIKEL')}</span>
                         <h4>${escapeHtml(art.title)}</h4>
@@ -2106,8 +2229,9 @@
                     openReaderModal(art.id);
                 });
                 row.querySelector('.am-art-saved-remove')?.addEventListener('click', () => toggleBookmark(art.id));
-                drawerList.appendChild(row);
+                drawerFrag.appendChild(row);
             });
+            drawerList.appendChild(drawerFrag);
         }
 
         document.getElementById('amArtBookmarkBtn')?.addEventListener('click', () => {
@@ -2121,10 +2245,12 @@
             if (e.target === drawer) drawer.hidden = true;
         });
 
-        // Search & Toggle All & Reset
+        // Search (debounced 120ms agar ketikan cepat tidak me-render ulang grid di tiap tombol)
+        let searchDebounceTimer = null;
         searchInput?.addEventListener('input', () => {
             searchQuery = searchInput.value;
-            renderAllArticles();
+            if (searchDebounceTimer) window.clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = window.setTimeout(renderAllArticles, 120);
         });
 
         document.getElementById('amArtToggleAllBtn')?.addEventListener('click', () => {
@@ -2234,30 +2360,57 @@
         const glare = document.getElementById('amAboutGlare');
 
         if (tiltContainer && tiltCard && glare) {
-            const handleTilt = (clientX, clientY) => {
-                const rect = tiltCard.getBoundingClientRect();
+            let tiltRaf = null;
+            let pendingX = 0;
+            let pendingY = 0;
+            let cachedTiltRect = null;
+
+            // PERF: Cache bounding rect tiltCard saat masuk/resize agar mousemove tidak memicu forced reflow
+            const refreshTiltRect = () => { cachedTiltRect = tiltCard.getBoundingClientRect(); };
+            const invalidateTiltRect = () => { cachedTiltRect = null; };
+            tiltCard.addEventListener('mouseenter', refreshTiltRect, { passive: true });
+            tiltCard.addEventListener('touchstart', refreshTiltRect, { passive: true });
+            window.addEventListener('scroll', invalidateTiltRect, { passive: true });
+            window.addEventListener('resize', invalidateTiltRect, { passive: true });
+
+            const applyTilt = () => {
+                tiltRaf = null;
+                const rect = cachedTiltRect || (cachedTiltRect = tiltCard.getBoundingClientRect());
                 if (!rect.width || !rect.height) return;
-                const x = clientX - rect.left;
-                const y = clientY - rect.top;
+                const x = pendingX - rect.left;
+                const y = pendingY - rect.top;
                 const centerX = rect.width / 2;
                 const centerY = rect.height / 2;
                 const rotateX = ((y - centerY) / centerY) * -8;
                 const rotateY = ((x - centerX) / centerX) * 8;
 
-                tiltCard.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.018)`;
+                tiltCard.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale(1.018)`;
                 glare.style.opacity = '1';
-                glare.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.28), transparent 65%)`;
+                glare.style.background = `radial-gradient(circle at ${x.toFixed(1)}px ${y.toFixed(1)}px, rgba(255,255,255,0.28), transparent 65%)`;
+            };
+
+            const scheduleTilt = (clientX, clientY) => {
+                pendingX = clientX;
+                pendingY = clientY;
+                if (tiltRaf === null) {
+                    tiltRaf = window.requestAnimationFrame(applyTilt);
+                }
             };
 
             const resetTilt = () => {
+                if (tiltRaf !== null) {
+                    window.cancelAnimationFrame(tiltRaf);
+                    tiltRaf = null;
+                }
+                cachedTiltRect = null;
                 tiltCard.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
                 glare.style.opacity = '0';
             };
 
-            tiltCard.addEventListener('mousemove', (e) => handleTilt(e.clientX, e.clientY));
+            tiltCard.addEventListener('mousemove', (e) => scheduleTilt(e.clientX, e.clientY), { passive: true });
             tiltCard.addEventListener('touchmove', (e) => {
                 if (e.touches && e.touches.length > 0) {
-                    handleTilt(e.touches[0].clientX, e.touches[0].clientY);
+                    scheduleTilt(e.touches[0].clientX, e.touches[0].clientY);
                 }
             }, { passive: true });
             tiltCard.addEventListener('mouseleave', resetTilt);
@@ -2304,21 +2457,29 @@
             counters.forEach(runCounter);
         }
 
-        // 4. Ambient Floating Particles Canvas (Auto-paused saat di luar viewport)
+        // 4. Ambient Floating Particles Canvas (Auto-stop total saat di luar viewport / tab tersembunyi)
         const canvas = document.getElementById('amAboutParticles');
         const ctx = canvas ? canvas.getContext('2d') : null;
-        if (canvas && ctx) {
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (canvas && ctx && !prefersReduced) {
             let particles = [];
-            let isSectionVisible = true;
+            let isSectionVisible = false;
+            let rafId = null;
+            let resizeTimer = null;
+            let lastTime = 0;
 
             const resize = () => {
                 canvas.width = section.offsetWidth;
                 canvas.height = section.offsetHeight;
             };
             resize();
-            window.addEventListener('resize', resize, { passive: true });
+            window.addEventListener('resize', () => {
+                if (resizeTimer) window.clearTimeout(resizeTimer);
+                resizeTimer = window.setTimeout(resize, 160);
+            }, { passive: true });
 
-            for (let i = 0; i < 30; i++) {
+            const count = window.innerWidth <= 640 ? 12 : 22;
+            for (let i = 0; i < count; i++) {
                 particles.push({
                     x: Math.random() * canvas.width,
                     y: Math.random() * canvas.height,
@@ -2329,33 +2490,72 @@
                 });
             }
 
+            const animate = (now) => {
+                rafId = null;
+                if (!isSectionVisible || document.hidden) return;
+                rafId = window.requestAnimationFrame(animate);
+                if (lastTime && (now - lastTime) < 31) return;
+                lastTime = now;
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    p.x += p.dx;
+                    p.y += p.dy;
+                    if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(36, 147, 63, ${(p.alpha * 0.45).toFixed(2)})`;
+                    ctx.fill();
+                }
+            };
+
+            const startLoop = () => {
+                if (rafId !== null || !isSectionVisible || document.hidden) return;
+                lastTime = 0;
+                rafId = window.requestAnimationFrame(animate);
+            };
+
+            const stopLoop = () => {
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+            };
+
+            const syncAboutActive = () => {
+                const active = isSectionVisible && !document.hidden;
+                // PERF: Jeda CSS ambient glow, pulse dot & floating caption bersamaan dengan canvas partikel
+                section.classList.toggle('is-offscreen', !active);
+                if (active) startLoop();
+                else stopLoop();
+            };
+
             if ('IntersectionObserver' in window) {
                 const visObs = new IntersectionObserver(
                     (entries) => {
                         isSectionVisible = entries.some((e) => e.isIntersecting);
+                        syncAboutActive();
                     },
-                    { threshold: 0.02 }
+                    { threshold: 0.01 }
                 );
                 visObs.observe(section);
+            } else {
+                isSectionVisible = true;
+                syncAboutActive();
             }
 
-            const animate = () => {
-                if (isSectionVisible) {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    particles.forEach((p) => {
-                        p.x += p.dx;
-                        p.y += p.dy;
-                        if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
-                        if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
-                        ctx.beginPath();
-                        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                        ctx.fillStyle = `rgba(36, 147, 63, ${(p.alpha * 0.45).toFixed(2)})`;
-                        ctx.fill();
-                    });
-                }
-                window.requestAnimationFrame(animate);
-            };
-            animate();
+            document.addEventListener('visibilitychange', syncAboutActive);
+        } else if ('IntersectionObserver' in window) {
+            const aboutCssObs = new IntersectionObserver(
+                (entries) => {
+                    const visible = entries.some((e) => e.isIntersecting);
+                    section.classList.toggle('is-offscreen', !visible);
+                },
+                { threshold: 0.01 }
+            );
+            aboutCssObs.observe(section);
         }
 
         // 5. Interactive Toast on Jelajahi Gerai CTA
@@ -2376,4 +2576,1420 @@
     }
 
     document.addEventListener('DOMContentLoaded', initAmanmartAboutSection);
+})();
+
+/* ==========================================================================
+   OUR LOCATION AMANMART — INTERACTIVE ENGINE (#our-location)
+   - Live Jakarta (WIB) Clock & Open/Close Status (auto-paused saat offscreen)
+   - Branch Switcher (Kranggan & Kalimalang) + One-Click Copy + Micro-Toast
+   - Interactive Emerald SVG Architectural Blueprint & Landmark Drawer
+   - rAF-throttled Spotlight & Magnetic CTAs (tanpa layout thrashing)
+   ========================================================================== */
+(() => {
+    'use strict';
+
+    function initAmanmartLocationSection() {
+        const section = document.getElementById('our-location');
+        if (!section) return;
+
+        const BRANCHES = {
+            kranggan: {
+                id: 'kranggan',
+                tabId: 'am-tab-kranggan',
+                code: 'CABANG 01 • KOTA BEKASI',
+                region: 'JAWA BARAT 17432',
+                name: 'Aman Mart Kranggan',
+                address: 'MW2C+6X8, Jl. Raya Kranggan, RT.004/RW.009, Jatiraden, Kec. Jatisampurna, Kota Bekasi, Jawa Barat 17432',
+                lat: -6.3494,
+                lng: 106.9224,
+                coordsText: '-6.3494, 106.9224',
+                hudCoords: '6.3494° S, 106.9224° E',
+                hoursLabel: 'Setiap Hari, 08.00 – 20.00 WIB',
+                openHour: 8,
+                closeHour: 20,
+                phone: '0852-1127-8834',
+                phoneHref: 'tel:+6285211278834',
+                gmapsUrl: 'https://maps.app.goo.gl/U1KNhAm1qC7rZhLj6',
+                wazeUrl: 'https://waze.com/ul?ll=-6.3494,106.9224&navigate=yes',
+                roads: [
+                    { d: 'M 40 275 Q 190 240 325 180 T 605 92', label: 'JL. RAYA KRANGGAN', lx: 382, ly: 138, rot: -23, primary: true },
+                    { d: 'M 75 62 Q 160 120 225 225 T 290 340', label: 'KORIDOR JORR', lx: 120, ly: 112, rot: 46, primary: false },
+                    { d: 'M 325 180 Q 430 225 570 285', label: 'ARAH CIBUBUR / TRANSYOGI', lx: 468, ly: 256, rot: 22, primary: false }
+                ],
+                landmarks: [
+                    {
+                        id: 'store',
+                        kind: 'GERAI UTAMA',
+                        name: 'Aman Mart Kranggan & Parkir Gerai',
+                        shortName: 'AMAN MART',
+                        dist: 'On-Site',
+                        time: 'Titik Tujuan • Parkir Depan Gerai',
+                        note: 'Tepat di tepi Jl. Raya Kranggan dengan area parkir langsung di depan gerai (On-Site Storefront Parking).',
+                        x: 325,
+                        y: 180,
+                        isStore: true
+                    },
+                    {
+                        id: 'toll',
+                        kind: 'AKSES TOL',
+                        name: 'Gerbang Tol JORR Jatiwarna',
+                        shortName: 'TOL JORR JATIWARNA',
+                        dist: '~3.8 km',
+                        time: '± 10–14 menit berkendara',
+                        note: 'Keluar Tol JORR Jatiwarna, ikuti arah Jl. Raya Hankam lalu belok ke koridor Jl. Raya Kranggan.',
+                        x: 132,
+                        y: 102,
+                        isStore: false
+                    },
+                    {
+                        id: 'junction',
+                        kind: 'SIMPANG ARTERI',
+                        name: 'Simpang Kranggan–Cibubur / Transyogi',
+                        shortName: 'SIMPANG TRANSYOGI',
+                        dist: '~2.1 km',
+                        time: '± 6–9 menit berkendara',
+                        note: 'Akses cepat dari arah Alternatif Cibubur / Transyogi menuju Jl. Raya Kranggan.',
+                        x: 506,
+                        y: 258,
+                        isStore: false
+                    }
+                ]
+            },
+            kalimalang: {
+                id: 'kalimalang',
+                tabId: 'am-tab-kalimalang',
+                code: 'CABANG 02 • JAKARTA TIMUR',
+                region: 'DKI JAKARTA 13450',
+                name: 'Aman Mart Kalimalang',
+                address: 'HNI PLAZA, Jl. Raya Kalimalang, RT.3/RW.10, Pd. Klp., Kec. Duren Sawit, Kota Jakarta Timur, DKI Jakarta 13450',
+                lat: -6.2471,
+                lng: 106.9328,
+                coordsText: '-6.2471, 106.9328',
+                hudCoords: '6.2471° S, 106.9328° E',
+                hoursLabel: 'Setiap Hari, 07.00 – 21.00 WIB',
+                openHour: 7,
+                closeHour: 21,
+                phone: null,
+                phoneHref: null,
+                gmapsUrl: 'https://maps.app.goo.gl/FGjjqsGiutUNbMf49',
+                wazeUrl: 'https://waze.com/ul?ll=-6.2471,106.9328&navigate=yes',
+                roads: [
+                    { d: 'M 35 190 L 605 168', label: 'JL. RAYA KALIMALANG', lx: 435, ly: 158, rot: -2, primary: true },
+                    { d: 'M 35 212 L 605 192', label: 'SALURAN KALIMALANG / TOL BECAKAYU', lx: 156, ly: 230, rot: -2, primary: false },
+                    { d: 'M 455 45 Q 462 150 478 328', label: 'JL. PONDOK KELAPA RAYA', lx: 486, ly: 96, rot: 85, primary: false }
+                ],
+                landmarks: [
+                    {
+                        id: 'store',
+                        kind: 'GERAI UTAMA',
+                        name: 'Aman Mart Kalimalang (HNI Plaza)',
+                        shortName: 'HNI PLAZA',
+                        dist: 'On-Site',
+                        time: 'Titik Tujuan • Parkir Terpadu',
+                        note: 'Berada di kompleks HNI Plaza, Jl. Raya Kalimalang dengan fasilitas parkir terpadu (HNI Plaza Integrated Parking).',
+                        x: 310,
+                        y: 178,
+                        isStore: true
+                    },
+                    {
+                        id: 'toll',
+                        kind: 'AKSES TOL',
+                        name: 'Exit Tol Becakayu Pondok Kelapa',
+                        shortName: 'EXIT BECAKAYU',
+                        dist: '~1.2 km',
+                        time: '± 4–6 menit berkendara',
+                        note: 'Keluar ramp Tol Becakayu Pondok Kelapa lalu lurus menyusuri koridor Jl. Raya Kalimalang.',
+                        x: 150,
+                        y: 204,
+                        isStore: false
+                    },
+                    {
+                        id: 'junction',
+                        kind: 'SIMPANG ARTERI',
+                        name: 'Simpang Pondok Kelapa Raya',
+                        shortName: 'SIMPANG PD. KELAPA',
+                        dist: '~1.5 km',
+                        time: '± 5–7 menit berkendara',
+                        note: 'Titik temu utama Jl. Pondok Kelapa Raya dengan koridor Kalimalang dari arah Duren Sawit & Bekasi.',
+                        x: 465,
+                        y: 173,
+                        isStore: false
+                    }
+                ]
+            }
+        };
+
+        let activeBranchKey = 'kranggan';
+        let activeLandmarkId = 'store';
+        let toastTimer = null;
+
+        const elClock = document.getElementById('am-loc-clock');
+        const elStatusBadge = document.getElementById('am-loc-status-badge');
+        const elStatusText = document.getElementById('am-loc-status-text');
+        const elPanel = document.getElementById('am-loc-panel');
+        const elTabs = section.querySelectorAll('.am-loc-tab');
+
+        const elBranchCode = document.getElementById('am-loc-branch-code');
+        const elBranchRegion = document.getElementById('am-loc-branch-region');
+        const elBranchName = document.getElementById('am-loc-branch-name');
+        const elAddress = document.getElementById('am-loc-address');
+        const elCoords = document.getElementById('am-loc-coords');
+        const elHours = document.getElementById('am-loc-hours');
+        const elPhoneRow = document.getElementById('am-loc-phone-row');
+        const elPhoneLink = document.getElementById('am-loc-phone-link');
+        const elLandmarksList = document.getElementById('am-loc-landmarks-list');
+        const elGmapsBtn = document.getElementById('am-loc-gmaps-btn');
+        const elWazeBtn = document.getElementById('am-loc-waze-btn');
+
+        const elBlueprint = document.getElementById('am-loc-blueprint');
+        const elHudCoord = document.getElementById('am-loc-hud-coord');
+        const elSvg = document.getElementById('am-loc-svg');
+        const elDrawerKind = document.getElementById('am-loc-drawer-kind');
+        const elDrawerTime = document.getElementById('am-loc-drawer-time');
+        const elDrawerTitle = document.getElementById('am-loc-drawer-title');
+        const elDrawerNote = document.getElementById('am-loc-drawer-note');
+        const elDrawerDist = document.getElementById('am-loc-drawer-dist');
+
+        const elToast = document.getElementById('am-loc-toast');
+        const elToastText = document.getElementById('am-loc-toast-text');
+        const btnCopyAddress = document.getElementById('am-loc-copy-address');
+        const btnCopyCoords = document.getElementById('am-loc-copy-coords');
+        const btnCopyPhone = document.getElementById('am-loc-copy-phone');
+
+        if (!elPanel || !elSvg || !elLandmarksList) return;
+
+        const pad2 = (n) => (n < 10 ? '0' + n : String(n));
+
+        function getJakartaTimeParts() {
+            const now = new Date();
+            try {
+                const fmt = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Jakarta',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+                const parts = fmt.formatToParts(now);
+                const map = {};
+                for (let i = 0; i < parts.length; i++) {
+                    map[parts[i].type] = parts[i].value;
+                }
+                let h = parseInt(map.hour, 10);
+                if (h === 24) h = 0;
+                const m = parseInt(map.minute, 10);
+                const s = parseInt(map.second, 10);
+                return { h, m, s, formatted: `${pad2(h)}:${map.minute}:${map.second} WIB` };
+            } catch (e) {
+                const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+                const jkt = new Date(utcMs + 7 * 3600000);
+                const hh = jkt.getHours();
+                const mm = jkt.getMinutes();
+                const ss = jkt.getSeconds();
+                return { h: hh, m: mm, s: ss, formatted: `${pad2(hh)}:${pad2(mm)}:${pad2(ss)} WIB` };
+            }
+        }
+
+        function updateClockAndStatus() {
+            const t = getJakartaTimeParts();
+            if (elClock) elClock.textContent = t.formatted;
+
+            const branch = BRANCHES[activeBranchKey];
+            const mins = t.h * 60 + t.m;
+            const isOpen = mins >= branch.openHour * 60 && mins < branch.closeHour * 60;
+
+            if (elStatusBadge) elStatusBadge.setAttribute('data-open', isOpen ? 'true' : 'false');
+            if (elStatusText) {
+                elStatusText.textContent = isOpen
+                    ? `Buka Sekarang • Tutup ${pad2(branch.closeHour)}.00 WIB`
+                    : `Tutup • Buka ${pad2(branch.openHour)}.00 WIB`;
+            }
+        }
+
+        function showToast(message) {
+            if (!elToast || !elToastText) return;
+            elToastText.textContent = message;
+            elToast.setAttribute('data-visible', 'true');
+            if (toastTimer) window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => {
+                elToast.setAttribute('data-visible', 'false');
+            }, 2400);
+        }
+
+        function fallbackCopy(text, cb) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                cb();
+            } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        function copyText(text, btn, label) {
+            if (!text || !btn) return;
+            const markCopied = () => {
+                btn.setAttribute('data-copied', 'true');
+                showToast(`${label} berhasil disalin`);
+                window.setTimeout(() => {
+                    btn.setAttribute('data-copied', 'false');
+                }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(markCopied).catch(() => fallbackCopy(text, markCopied));
+            } else {
+                fallbackCopy(text, markCopied);
+            }
+        }
+
+        function createSvgEl(tag, attrs) {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            Object.keys(attrs).forEach((key) => el.setAttribute(key, attrs[key]));
+            return el;
+        }
+
+        function updateDrawer(branch, landmarkId) {
+            const found = branch.landmarks.find((l) => l.id === landmarkId) || branch.landmarks[0];
+            if (elDrawerKind) elDrawerKind.textContent = found.kind;
+            if (elDrawerTime) elDrawerTime.textContent = found.time;
+            if (elDrawerTitle) elDrawerTitle.textContent = found.name;
+            if (elDrawerNote) elDrawerNote.textContent = found.note;
+            if (elDrawerDist) elDrawerDist.textContent = found.dist;
+        }
+
+        function selectLandmark(landmarkId) {
+            activeLandmarkId = landmarkId;
+            const branch = BRANCHES[activeBranchKey];
+
+            elLandmarksList.querySelectorAll('.am-loc-landmark-btn').forEach((btn) => {
+                btn.setAttribute('aria-pressed', btn.getAttribute('data-landmark-id') === landmarkId ? 'true' : 'false');
+            });
+
+            elSvg.querySelectorAll('.am-loc-svg-pin').forEach((pin) => {
+                const match = pin.getAttribute('data-pin-id') === landmarkId;
+                pin.setAttribute('data-active', match ? 'true' : 'false');
+                const ring = pin.querySelector('.am-pin-ring');
+                const dot = pin.querySelector('.am-pin-dot');
+                const isStore = pin.getAttribute('data-is-store') === 'true';
+                if (ring && !isStore) {
+                    ring.setAttribute('stroke', match ? '#4ADE80' : '#ECFDF5');
+                }
+                if (dot) {
+                    dot.setAttribute('fill', match ? '#4ADE80' : '#ECFDF5');
+                }
+            });
+
+            updateDrawer(branch, landmarkId);
+        }
+
+        function renderBlueprint(branch) {
+            while (elSvg.firstChild) elSvg.removeChild(elSvg.firstChild);
+
+            const storePin = branch.landmarks[0];
+
+            // Radar concentric rings around store
+            [62, 128, 200].forEach((radius, rIdx) => {
+                elSvg.appendChild(createSvgEl('circle', {
+                    cx: storePin.x,
+                    cy: storePin.y,
+                    r: radius,
+                    fill: 'none',
+                    stroke: 'rgba(167, 243, 208, 0.14)',
+                    'stroke-width': '1',
+                    'stroke-dasharray': rIdx === 1 ? '4 5' : 'none'
+                }));
+            });
+
+            // Axis crosshairs
+            elSvg.appendChild(createSvgEl('line', {
+                x1: storePin.x, y1: 12, x2: storePin.x, y2: 348,
+                stroke: 'rgba(167, 243, 208, 0.09)', 'stroke-width': '1'
+            }));
+            elSvg.appendChild(createSvgEl('line', {
+                x1: 12, y1: storePin.y, x2: 628, y2: storePin.y,
+                stroke: 'rgba(167, 243, 208, 0.09)', 'stroke-width': '1'
+            }));
+
+            // Road corridors
+            branch.roads.forEach((road) => {
+                elSvg.appendChild(createSvgEl('path', {
+                    d: road.d,
+                    fill: 'none',
+                    stroke: road.primary ? 'rgba(236, 253, 245, 0.45)' : 'rgba(167, 243, 208, 0.2)',
+                    'stroke-width': road.primary ? '4' : '2',
+                    'stroke-linecap': 'round'
+                }));
+
+                const txt = createSvgEl('text', {
+                    x: road.lx,
+                    y: road.ly,
+                    fill: road.primary ? 'rgba(236, 253, 245, 0.78)' : 'rgba(167, 199, 184, 0.72)',
+                    'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    'font-size': '9.5',
+                    'letter-spacing': '1.3',
+                    transform: `rotate(${road.rot} ${road.lx} ${road.ly})`
+                });
+                txt.textContent = road.label;
+                elSvg.appendChild(txt);
+            });
+
+            // Connector dashed lines from store to landmarks
+            for (let c = 1; c < branch.landmarks.length; c++) {
+                const lmLine = branch.landmarks[c];
+                elSvg.appendChild(createSvgEl('line', {
+                    x1: storePin.x,
+                    y1: storePin.y,
+                    x2: lmLine.x,
+                    y2: lmLine.y,
+                    stroke: 'rgba(74, 222, 128, 0.5)',
+                    'stroke-width': '1.3',
+                    'stroke-dasharray': '4 4'
+                }));
+            }
+
+            // Interactive Pins
+            branch.landmarks.forEach((lm) => {
+                const isSelected = lm.id === activeLandmarkId;
+                const g = createSvgEl('g', {
+                    class: 'am-loc-svg-pin',
+                    tabindex: '0',
+                    role: 'button',
+                    'aria-label': `${lm.name} (${lm.dist})`,
+                    'data-pin-id': lm.id,
+                    'data-is-store': lm.isStore ? 'true' : 'false',
+                    'data-active': isSelected ? 'true' : 'false'
+                });
+
+                g.appendChild(createSvgEl('circle', {
+                    class: 'am-pin-halo',
+                    cx: lm.x,
+                    cy: lm.y,
+                    r: lm.isStore ? '24' : '19',
+                    fill: 'rgba(74, 222, 128, 0.22)',
+                    stroke: '#4ADE80',
+                    'stroke-width': '1.2'
+                }));
+
+                g.appendChild(createSvgEl('circle', {
+                    class: 'am-pin-ring',
+                    cx: lm.x,
+                    cy: lm.y,
+                    r: lm.isStore ? '11' : '8',
+                    fill: lm.isStore ? '#24933F' : '#072017',
+                    stroke: lm.isStore ? '#ECFDF5' : (isSelected ? '#4ADE80' : '#ECFDF5'),
+                    'stroke-width': lm.isStore ? '2.2' : '1.8'
+                }));
+
+                if (!lm.isStore) {
+                    g.appendChild(createSvgEl('circle', {
+                        class: 'am-pin-dot',
+                        cx: lm.x,
+                        cy: lm.y,
+                        r: '2.5',
+                        fill: isSelected ? '#4ADE80' : '#ECFDF5'
+                    }));
+                }
+
+                const labelBgWidth = lm.shortName.length * 6.5 + 16;
+                const labelY = lm.y - (lm.isStore ? 28 : 22);
+                g.appendChild(createSvgEl('rect', {
+                    x: lm.x - labelBgWidth / 2,
+                    y: labelY - 11,
+                    width: labelBgWidth,
+                    height: 17,
+                    rx: '4',
+                    fill: lm.isStore ? '#24933F' : '#0B2D20',
+                    stroke: lm.isStore ? '#4ADE80' : 'rgba(167, 243, 208, 0.32)',
+                    'stroke-width': '1'
+                }));
+
+                const labelTxt = createSvgEl('text', {
+                    x: lm.x,
+                    y: labelY + 0.5,
+                    'text-anchor': 'middle',
+                    fill: '#ECFDF5',
+                    'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    'font-size': '9.5',
+                    'font-weight': '700',
+                    'letter-spacing': '0.7'
+                });
+                labelTxt.textContent = lm.shortName;
+                g.appendChild(labelTxt);
+
+                g.addEventListener('click', () => selectLandmark(lm.id));
+                g.addEventListener('mouseenter', () => selectLandmark(lm.id));
+                g.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectLandmark(lm.id);
+                    }
+                });
+
+                elSvg.appendChild(g);
+            });
+        }
+
+        function renderLandmarksList(branch) {
+            while (elLandmarksList.firstChild) elLandmarksList.removeChild(elLandmarksList.firstChild);
+
+            branch.landmarks.forEach((lm) => {
+                const li = document.createElement('li');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'am-loc-landmark-btn';
+                btn.setAttribute('data-landmark-id', lm.id);
+                btn.setAttribute('aria-pressed', lm.id === activeLandmarkId ? 'true' : 'false');
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'am-loc-landmark-name';
+
+                const bullet = document.createElement('span');
+                bullet.className = 'am-loc-landmark-bullet';
+                bullet.setAttribute('aria-hidden', 'true');
+
+                const txt = document.createElement('span');
+                txt.textContent = lm.name;
+
+                nameSpan.appendChild(bullet);
+                nameSpan.appendChild(txt);
+
+                const distSpan = document.createElement('span');
+                distSpan.className = 'am-loc-landmark-dist';
+                distSpan.textContent = lm.dist;
+
+                btn.appendChild(nameSpan);
+                btn.appendChild(distSpan);
+                btn.addEventListener('click', () => selectLandmark(lm.id));
+
+                li.appendChild(btn);
+                elLandmarksList.appendChild(li);
+            });
+        }
+
+        function renderBranch(branchKey) {
+            activeBranchKey = branchKey;
+            activeLandmarkId = 'store';
+            const branch = BRANCHES[branchKey];
+            if (!branch) return;
+
+            elTabs.forEach((tab) => {
+                tab.setAttribute('aria-selected', tab.getAttribute('data-branch') === branchKey ? 'true' : 'false');
+            });
+
+            elPanel.setAttribute('aria-labelledby', branch.tabId);
+            if (elBranchCode) elBranchCode.textContent = branch.code;
+            if (elBranchRegion) elBranchRegion.textContent = branch.region;
+            if (elBranchName) elBranchName.textContent = branch.name;
+            if (elAddress) elAddress.textContent = branch.address;
+            if (elCoords) elCoords.textContent = branch.coordsText;
+            if (elHours) elHours.textContent = branch.hoursLabel;
+            if (elHudCoord) elHudCoord.textContent = branch.hudCoords;
+            if (elGmapsBtn) elGmapsBtn.href = branch.gmapsUrl;
+            if (elWazeBtn) elWazeBtn.href = branch.wazeUrl;
+
+            if (elPhoneRow && elPhoneLink) {
+                if (branch.phone) {
+                    elPhoneRow.style.display = '';
+                    elPhoneLink.textContent = branch.phone;
+                    elPhoneLink.href = branch.phoneHref;
+                } else {
+                    elPhoneRow.style.display = 'none';
+                }
+            }
+
+            renderLandmarksList(branch);
+            renderBlueprint(branch);
+            updateDrawer(branch, activeLandmarkId);
+            updateClockAndStatus();
+        }
+
+        elTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const key = tab.getAttribute('data-branch');
+                if (key && key !== activeBranchKey) renderBranch(key);
+            });
+        });
+
+        btnCopyAddress?.addEventListener('click', () => {
+            copyText(BRANCHES[activeBranchKey].address, btnCopyAddress, 'Alamat gerai');
+        });
+        btnCopyCoords?.addEventListener('click', () => {
+            copyText(BRANCHES[activeBranchKey].coordsText, btnCopyCoords, 'Koordinat GPS');
+        });
+        btnCopyPhone?.addEventListener('click', () => {
+            const phone = BRANCHES[activeBranchKey].phone;
+            if (phone) copyText(phone, btnCopyPhone, 'Nomor telepon');
+        });
+
+        // rAF-throttled spotlight inside blueprint (desktop pointer only + cached rect)
+        if (elBlueprint) {
+            let spotRaf = null;
+            let lastPtrX = 0;
+            let lastPtrY = 0;
+            let cachedBpRect = null;
+
+            const invalidateBpRect = () => { cachedBpRect = null; };
+            elBlueprint.addEventListener('pointerenter', () => {
+                cachedBpRect = elBlueprint.getBoundingClientRect();
+            }, { passive: true });
+            window.addEventListener('scroll', invalidateBpRect, { passive: true });
+            window.addEventListener('resize', invalidateBpRect, { passive: true });
+
+            elBlueprint.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                lastPtrX = e.clientX;
+                lastPtrY = e.clientY;
+                if (spotRaf !== null) return;
+                spotRaf = window.requestAnimationFrame(() => {
+                    spotRaf = null;
+                    const rect = cachedBpRect || (cachedBpRect = elBlueprint.getBoundingClientRect());
+                    if (!rect.width || !rect.height) return;
+                    const x = ((lastPtrX - rect.left) / rect.width) * 100;
+                    const y = ((lastPtrY - rect.top) / rect.height) * 100;
+                    elBlueprint.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+                    elBlueprint.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
+                });
+            }, { passive: true });
+
+            elBlueprint.addEventListener('pointerleave', invalidateBpRect, { passive: true });
+        }
+
+        // Subtle rAF-throttled magnetic CTA (mouse only + cached rect)
+        function attachMagnetic(el) {
+            if (!el) return;
+            let magRaf = null;
+            let lastX = 0;
+            let lastY = 0;
+            let cachedBtnRect = null;
+
+            el.addEventListener('pointerenter', () => {
+                cachedBtnRect = el.getBoundingClientRect();
+            }, { passive: true });
+            el.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse') return;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                if (magRaf !== null) return;
+                magRaf = window.requestAnimationFrame(() => {
+                    magRaf = null;
+                    const rect = cachedBtnRect || (cachedBtnRect = el.getBoundingClientRect());
+                    const dx = (lastX - (rect.left + rect.width / 2)) * 0.1;
+                    const dy = (lastY - (rect.top + rect.height / 2)) * 0.14;
+                    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+                });
+            }, { passive: true });
+            el.addEventListener('pointerleave', () => {
+                if (magRaf !== null) {
+                    window.cancelAnimationFrame(magRaf);
+                    magRaf = null;
+                }
+                cachedBtnRect = null;
+                el.style.transform = 'translate3d(0, 0, 0)';
+            });
+        }
+
+        attachMagnetic(elGmapsBtn);
+        attachMagnetic(elWazeBtn);
+
+        // Initialize + hemat CPU: jalankan interval jam WIB & pulse dot hanya saat section terlihat & tab aktif
+        renderBranch('kranggan');
+
+        let clockTimer = null;
+        let isLocVisible = false;
+
+        const syncLocActive = () => {
+            const active = isLocVisible && !document.hidden;
+            section.classList.toggle('is-offscreen', !active);
+            if (active) {
+                if (clockTimer === null) {
+                    updateClockAndStatus();
+                    clockTimer = window.setInterval(updateClockAndStatus, 1000);
+                }
+            } else if (clockTimer !== null) {
+                window.clearInterval(clockTimer);
+                clockTimer = null;
+            }
+        };
+
+        if ('IntersectionObserver' in window) {
+            const locObs = new IntersectionObserver(
+                (entries) => {
+                    isLocVisible = entries.some((entry) => entry.isIntersecting);
+                    syncLocActive();
+                },
+                { threshold: 0.01 }
+            );
+            locObs.observe(section);
+        } else {
+            isLocVisible = true;
+            syncLocActive();
+        }
+
+        document.addEventListener('visibilitychange', syncLocActive);
+    }
+
+    document.addEventListener('DOMContentLoaded', initAmanmartLocationSection);
+})();
+
+/* ==========================================================================
+   INSTAGRAM REELS SHOWCASE AMANMART (#amanmart-reels)
+   - Terintegrasi langsung dengan data Admin (/admin -> window.__AMANMART_CONTENT__.reels)
+   - Auto-deteksi URL Instagram (/reel/ & /p/ Embed), Video MP4, atau Foto
+   - Tombol Like Instagram interaktif tepat di tengah setiap kotak hijau video
+   - Hemat bandwidth & CPU: lazy-load video/embed saat mendekati layar, auto-pause
+     video & animasi marquee saat keluar viewport atau tab tidak aktif
+   ========================================================================== */
+(() => {
+    'use strict';
+
+    const AMANMART_PROFILE_URL =
+        'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==';
+    const REEL_LIKES_KEY = 'amanmart_reel_likes_v1';
+
+    const DEFAULT_REELS_DATA = [
+        {
+            id: 'reel-1',
+            url: 'https://assets.mixkit.co/videos/preview/mixkit-woman-shopping-in-a-supermarket-43528-large.mp4',
+            type: 'video',
+            instagram_url: AMANMART_PROFILE_URL,
+            tag: 'Segar Harian',
+            caption: 'Kebutuhan pokok & produk segar pilihan tersedia setiap pagi di gerai Amanmart.',
+            likes: 184
+        },
+        {
+            id: 'reel-2',
+            url: 'https://assets.mixkit.co/videos/preview/mixkit-fresh-organic-vegetables-on-a-market-stall-42874-large.mp4',
+            type: 'video',
+            instagram_url: AMANMART_PROFILE_URL,
+            tag: 'Sayur & Buah',
+            caption: 'Sayuran hijau segar, buah pilihan, dan produk UMKM lokal berkualitas halal.',
+            likes: 142
+        },
+        {
+            id: 'reel-3',
+            url: 'https://assets.mixkit.co/videos/preview/mixkit-mother-and-daughter-shopping-for-groceries-43534-large.mp4',
+            type: 'video',
+            instagram_url: AMANMART_PROFILE_URL,
+            tag: 'Belanja Keluarga',
+            caption: 'Belanja akhir pekan bersama keluarga jadi lebih nyaman, bersih, dan hemat.',
+            likes: 216
+        },
+        {
+            id: 'reel-4',
+            url: 'https://assets.mixkit.co/videos/preview/mixkit-hands-holding-a-basket-with-fresh-bread-and-vegetables-42882-large.mp4',
+            type: 'video',
+            instagram_url: AMANMART_PROFILE_URL,
+            tag: 'Roti & Dapur',
+            caption: 'Roti hangat, bahan masakan lengkap, dan perlengkapan rumah tangga di setiap rak.',
+            likes: 165
+        },
+        {
+            id: 'reel-5',
+            url: 'https://assets.mixkit.co/videos/preview/mixkit-pouring-fresh-orange-juice-into-a-glass-42869-large.mp4',
+            type: 'video',
+            instagram_url: AMANMART_PROFILE_URL,
+            tag: 'Minuman Segar',
+            caption: 'Awali pagi lebih segar dengan minuman dingin, susu, dan promo sarapan pilihan.',
+            likes: 129
+        }
+    ];
+
+    function parsePublicReelItem(raw, idx) {
+        const rawUrl = String((raw && (raw.url || raw.videoUrl || raw.instagram_url)) || '').trim();
+        const igMatch = rawUrl.match(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:[^/\s]+\/)?(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
+
+        let type = (raw && raw.type) || 'video';
+        let igKind = (raw && raw.ig_kind) || '';
+        let shortcode = (raw && raw.shortcode) || '';
+        let embedUrl = (raw && raw.embed_url) || '';
+        let instagramUrl = (raw && (raw.instagram_url || raw.instagramUrl)) || AMANMART_PROFILE_URL;
+
+        if (igMatch) {
+            igKind = igMatch[1].toLowerCase() === 'reels' ? 'reel' : igMatch[1].toLowerCase();
+            shortcode = igMatch[2];
+            const canonical = `https://www.instagram.com/${igKind}/${shortcode}/`;
+            type = 'embed';
+            embedUrl = `${canonical}embed/`;
+            instagramUrl = canonical;
+        } else {
+            const cleanPath = rawUrl.replace(/[?#].*$/, '').toLowerCase();
+            if (/\.(jpe?g|png|webp|gif|avif)$/.test(cleanPath) || cleanPath.startsWith('assets/images/')) {
+                type = 'image';
+            } else if (!embedUrl) {
+                type = 'video';
+            }
+        }
+
+        const baseLikes = raw && Number.isFinite(Number(raw.likes)) ? Math.max(0, Math.round(Number(raw.likes))) : (120 + (idx * 19));
+
+        return {
+            id: (raw && raw.id) ? String(raw.id) : `reel-${idx + 1}`,
+            url: rawUrl,
+            type,
+            ig_kind: igKind,
+            shortcode,
+            embed_url: embedUrl,
+            instagram_url: instagramUrl,
+            tag: (raw && raw.tag) ? String(raw.tag) : (type === 'embed' ? (igKind === 'p' ? 'Instagram Post' : 'Instagram Reel') : 'Reels Amanmart'),
+            caption: (raw && raw.caption) ? String(raw.caption) : 'Postingan resmi @amanmart.official di Instagram.',
+            likes: baseLikes
+        };
+    }
+
+    function loadLikedReels() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(REEL_LIKES_KEY) || '[]');
+            return new Set(Array.isArray(parsed) ? parsed : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function saveLikedReels(likedSet) {
+        try {
+            localStorage.setItem(REEL_LIKES_KEY, JSON.stringify(Array.from(likedSet)));
+        } catch (e) {}
+    }
+
+    function renderInstagramStyledQR(container) {
+        if (!container) return;
+        const size = 29;
+        let hash = 2166136261;
+        for (let i = 0; i < AMANMART_PROFILE_URL.length; i++) {
+            hash ^= AMANMART_PROFILE_URL.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+
+        const pseudoRandom = (r, c) => {
+            let n = (hash ^ (r * 374761393 + c * 668265263)) >>> 0;
+            n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
+            return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+        };
+
+        const isFinderZone = (r, c) =>
+            (r <= 7 && c <= 7) ||
+            (r <= 7 && c >= size - 8) ||
+            (r >= size - 8 && c <= 7);
+
+        const mid = Math.floor(size / 2);
+        const isCenterLogoZone = (r, c) => Math.abs(r - mid) <= 3 && Math.abs(c - mid) <= 3;
+
+        let dotsSvg = '';
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                if (isFinderZone(r, c) || isCenterLogoZone(r, c)) continue;
+                const isTiming = (r === 6 || c === 6) && (r + c) % 2 === 0;
+                if (isTiming || pseudoRandom(r, c) > 0.48) {
+                    dotsSvg += `<circle cx="${c + 0.5}" cy="${r + 0.5}" r="0.39" />`;
+                }
+            }
+        }
+
+        const finderEye = (x, y) => `
+            <rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.6" fill="none" stroke="url(#amIgQrGrad)" stroke-width="1.05" />
+            <circle cx="${x + 3.5}" cy="${y + 3.5}" r="1.45" fill="url(#amIgQrGrad)" />
+        `;
+
+        const centerOffset = size / 2;
+        container.innerHTML = `
+            <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="QR Code Instagram @amanmart.official">
+                <defs>
+                    <linearGradient id="amIgQrGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F58529" />
+                        <stop offset="45%" stop-color="#DD2A7B" />
+                        <stop offset="80%" stop-color="#8134AF" />
+                        <stop offset="100%" stop-color="#515BD4" />
+                    </linearGradient>
+                </defs>
+                <g fill="url(#amIgQrGrad)">${dotsSvg}</g>
+                ${finderEye(0, 0)}
+                ${finderEye(size - 7, 0)}
+                ${finderEye(0, size - 7)}
+                <g transform="translate(${centerOffset - 2.65}, ${centerOffset - 2.65})">
+                    <rect x="0" y="0" width="5.3" height="5.3" rx="1.45" fill="none" stroke="url(#amIgQrGrad)" stroke-width="0.58" />
+                    <circle cx="2.65" cy="2.65" r="1.25" fill="none" stroke="url(#amIgQrGrad)" stroke-width="0.56" />
+                    <circle cx="4.05" cy="1.25" r="0.34" fill="url(#amIgQrGrad)" />
+                </g>
+            </svg>
+        `;
+    }
+
+    function initAmanmartReelsSection() {
+        const section = document.getElementById('amanmart-reels');
+        const track = document.getElementById('amReelsTrack');
+        const qrContainer = document.getElementById('amanmart-qr-container');
+        if (!section || !track) return;
+
+        renderInstagramStyledQR(qrContainer);
+
+        // Ambil daftar Reels dari Panel Admin (window.__AMANMART_CONTENT__.reels) dengan fallback aman
+        const rawAdminReels =
+            window.__AMANMART_CONTENT__ && Array.isArray(window.__AMANMART_CONTENT__.reels)
+                ? window.__AMANMART_CONTENT__.reels
+                : [];
+        const sourceList = rawAdminReels.length > 0 ? rawAdminReels : DEFAULT_REELS_DATA;
+        const reelsItems = sourceList
+            .map((raw, idx) => parsePublicReelItem(raw, idx))
+            .filter((item) => item.url !== '');
+
+        if (reelsItems.length === 0) return;
+
+        const likedSet = loadLikedReels();
+
+        const speakerMutedSVG = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+        `;
+
+        const speakerUnmutedSVG = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+        `;
+
+        const igHeartSVG = `
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        `;
+
+        const videoElements = [];
+        const audioButtons = [];
+        const iframeElements = [];
+
+        function syncLikeButtonsForId(reelId, baseLikes) {
+            const isLiked = likedSet.has(reelId);
+            const displayCount = baseLikes + (isLiked ? 1 : 0);
+            section.querySelectorAll(`.am-reel-center-like[data-reel-id="${CSS.escape(reelId)}"]`).forEach((btn) => {
+                btn.classList.toggle('is-liked', isLiked);
+                btn.setAttribute('aria-pressed', isLiked ? 'true' : 'false');
+                const countEl = btn.querySelector('.am-reel-like-count');
+                if (countEl) countEl.textContent = displayCount.toLocaleString('id-ID');
+            });
+        }
+
+        function createCenterLikeButton(item) {
+            const isLiked = likedSet.has(item.id);
+            const displayCount = item.likes + (isLiked ? 1 : 0);
+            const likeBtn = document.createElement('button');
+            likeBtn.type = 'button';
+            likeBtn.className = `am-reel-center-like${isLiked ? ' is-liked' : ''}`;
+            likeBtn.dataset.reelId = item.id;
+            likeBtn.setAttribute('aria-pressed', isLiked ? 'true' : 'false');
+            likeBtn.setAttribute('aria-label', `Sukai ${item.tag} di Instagram`);
+            likeBtn.innerHTML = `
+                <span class="am-reel-like-circle">${igHeartSVG}</span>
+                <span class="am-reel-like-count">${displayCount.toLocaleString('id-ID')}</span>
+            `;
+
+            likeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (likedSet.has(item.id)) likedSet.delete(item.id);
+                else likedSet.add(item.id);
+                saveLikedReels(likedSet);
+                syncLikeButtonsForId(item.id, item.likes);
+            });
+
+            return likeBtn;
+        }
+
+        function createReelCardElement(item, isClone = false) {
+            const card = document.createElement('article');
+            card.className = 'am-reel-card';
+            card.setAttribute('role', 'listitem');
+            if (isClone) card.setAttribute('aria-hidden', 'true');
+
+            const inner = document.createElement('div');
+            inner.className = 'am-reel-card-inner';
+
+            if (item.type === 'embed' && item.embed_url) {
+                card.classList.add('is-embed');
+                const embedWrap = document.createElement('div');
+                embedWrap.className = 'am-reel-embed-wrapper';
+
+                const loader = document.createElement('div');
+                loader.className = 'am-reel-embed-loader';
+                loader.setAttribute('aria-hidden', 'true');
+                loader.innerHTML = `
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>Memuat Reel...</span>
+                `;
+
+                const iframe = document.createElement('iframe');
+                iframe.dataset.src = item.embed_url;
+                iframe.loading = 'lazy';
+                iframe.setAttribute('scrolling', 'no');
+                iframe.setAttribute('frameborder', '0');
+                iframe.setAttribute('allowtransparency', 'true');
+                iframe.setAttribute('allowfullscreen', 'true');
+                iframe.title = `${item.tag} — Amanmart Instagram`;
+                iframe.addEventListener('load', () => {
+                    embedWrap.classList.add('is-loaded');
+                });
+                iframeElements.push({ iframe, embedWrap });
+
+                embedWrap.append(loader, iframe);
+                inner.appendChild(embedWrap);
+
+                const topBar = document.createElement('div');
+                topBar.className = 'am-reel-top-bar';
+                topBar.innerHTML = `
+                    <span class="am-reel-live-badge"><span class="am-reel-pulse-dot"></span>${item.ig_kind === 'p' ? 'Post' : 'Reels'}</span>
+                    <a class="am-reel-open-chip" href="${item.instagram_url}" target="_blank" rel="noopener noreferrer">Buka IG &#8599;</a>
+                `;
+                topBar.querySelector('.am-reel-open-chip')?.addEventListener('click', (e) => e.stopPropagation());
+                inner.appendChild(topBar);
+                inner.appendChild(createCenterLikeButton(item));
+            } else if (item.type === 'image') {
+                const img = document.createElement('img');
+                img.className = 'am-reel-photo';
+                img.src = item.url;
+                img.alt = item.tag || 'Foto Instagram Amanmart';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.addEventListener('error', () => { img.style.opacity = '0'; });
+
+                const topBar = document.createElement('div');
+                topBar.className = 'am-reel-top-bar';
+                topBar.innerHTML = '<span class="am-reel-live-badge"><span class="am-reel-pulse-dot"></span>Post</span>';
+
+                const overlay = document.createElement('div');
+                overlay.className = 'am-reel-bottom-overlay';
+                const tagEl = document.createElement('span');
+                tagEl.className = 'am-reel-caption-tag';
+                tagEl.textContent = item.tag;
+                const captionEl = document.createElement('p');
+                captionEl.className = 'am-reel-caption-text';
+                captionEl.textContent = item.caption;
+                const ctaHint = document.createElement('span');
+                ctaHint.className = 'am-reel-cta-hint';
+                ctaHint.textContent = 'Lihat di Instagram ↗';
+                overlay.append(tagEl, captionEl, ctaHint);
+
+                inner.append(img, topBar, createCenterLikeButton(item), overlay);
+                card.addEventListener('click', () => {
+                    window.open(item.instagram_url || AMANMART_PROFILE_URL, '_blank', 'noopener,noreferrer');
+                });
+            } else {
+                const video = document.createElement('video');
+                video.className = 'am-reel-video';
+                video.dataset.src = item.url;
+                video.muted = true;
+                video.loop = true;
+                video.playsInline = true;
+                video.preload = 'none';
+                video.setAttribute('muted', '');
+                video.setAttribute('playsinline', '');
+
+                video.addEventListener('error', () => {
+                    video.style.opacity = '0';
+                });
+
+                videoElements.push(video);
+
+                const topBar = document.createElement('div');
+                topBar.className = 'am-reel-top-bar';
+
+                const liveBadge = document.createElement('span');
+                liveBadge.className = 'am-reel-live-badge';
+                liveBadge.innerHTML = '<span class="am-reel-pulse-dot"></span>Reels';
+
+                const audioBtn = document.createElement('button');
+                audioBtn.type = 'button';
+                audioBtn.className = 'am-reel-audio-btn';
+                audioBtn.setAttribute('aria-label', 'Aktifkan atau matikan suara Reel');
+                audioBtn.innerHTML = speakerMutedSVG;
+                audioButtons.push(audioBtn);
+
+                audioBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const willUnmute = video.muted;
+                    // PERF: Iterasi array ter-cache alih-alih querySelectorAll DOM tiap klik tombol audio
+                    videoElements.forEach((v) => { v.muted = true; });
+                    audioButtons.forEach((b) => { b.innerHTML = speakerMutedSVG; });
+
+                    if (willUnmute) {
+                        if (!video.src && video.dataset.src) video.src = video.dataset.src;
+                        video.muted = false;
+                        video.play().catch(() => {});
+                        audioBtn.innerHTML = speakerUnmutedSVG;
+                    }
+                });
+
+                topBar.append(liveBadge, audioBtn);
+
+                const overlay = document.createElement('div');
+                overlay.className = 'am-reel-bottom-overlay';
+
+                const tagEl = document.createElement('span');
+                tagEl.className = 'am-reel-caption-tag';
+                tagEl.textContent = item.tag;
+
+                const captionEl = document.createElement('p');
+                captionEl.className = 'am-reel-caption-text';
+                captionEl.textContent = item.caption;
+
+                const ctaHint = document.createElement('span');
+                ctaHint.className = 'am-reel-cta-hint';
+                ctaHint.textContent = 'Lihat di Instagram ↗';
+
+                overlay.append(tagEl, captionEl, ctaHint);
+                inner.append(video, topBar, createCenterLikeButton(item), overlay);
+
+                card.addEventListener('click', () => {
+                    window.open(item.instagram_url || AMANMART_PROFILE_URL, '_blank', 'noopener,noreferrer');
+                });
+            }
+
+            card.appendChild(inner);
+            return card;
+        }
+
+        // Pastikan cukup kartu agar marquee -50% selalu mulus meski admin baru memasukkan 1-2 URL
+        const repeatCount = reelsItems.length < 4 ? Math.ceil(4 / reelsItems.length) : 1;
+        const expandedSet = [];
+        for (let r = 0; r < repeatCount; r++) {
+            reelsItems.forEach((it) => expandedSet.push(it));
+        }
+
+        const frag = document.createDocumentFragment();
+        expandedSet.forEach((item) => frag.appendChild(createReelCardElement(item, false)));
+        expandedSet.forEach((item) => frag.appendChild(createReelCardElement(item, true)));
+        track.innerHTML = '';
+        track.appendChild(frag);
+
+        let mediaHydrated = false;
+        let isSectionVisible = false;
+
+        const hydrateMedia = () => {
+            if (mediaHydrated) return;
+            mediaHydrated = true;
+            videoElements.forEach((v) => {
+                if (v.dataset.src && !v.src) {
+                    v.preload = 'metadata';
+                    v.src = v.dataset.src;
+                }
+            });
+            // Muat iframe Instagram secara bertahap agar stabil & tidak membuat browser tersendat
+            iframeElements.forEach((entry, idx) => {
+                const { iframe, embedWrap } = entry;
+                if (iframe && iframe.dataset.src && !iframe.src) {
+                    window.setTimeout(() => {
+                        iframe.src = iframe.dataset.src;
+                        window.setTimeout(() => embedWrap.classList.add('is-loaded'), 2200);
+                    }, idx * 140);
+                }
+            });
+        };
+
+        const syncPlayback = () => {
+            const active = isSectionVisible && !document.hidden;
+            section.classList.toggle('is-offscreen', !active);
+            videoElements.forEach((v) => {
+                if (active) {
+                    if (v.src) {
+                        const p = v.play();
+                        if (p && typeof p.catch === 'function') p.catch(() => {});
+                    }
+                } else {
+                    if (!v.paused) v.pause();
+                }
+            });
+        };
+
+        if ('IntersectionObserver' in window) {
+            const preloadObs = new IntersectionObserver(
+                (entries) => {
+                    if (entries.some((e) => e.isIntersecting)) {
+                        hydrateMedia();
+                        preloadObs.disconnect();
+                    }
+                },
+                { rootMargin: '320px 0px' }
+            );
+            preloadObs.observe(section);
+
+            const playObs = new IntersectionObserver(
+                (entries) => {
+                    isSectionVisible = entries.some((e) => e.isIntersecting);
+                    if (isSectionVisible) hydrateMedia();
+                    syncPlayback();
+                },
+                { threshold: 0.02 }
+            );
+            playObs.observe(section);
+        } else {
+            hydrateMedia();
+            isSectionVisible = true;
+            syncPlayback();
+        }
+
+        document.addEventListener('visibilitychange', syncPlayback);
+    }
+
+    document.addEventListener('DOMContentLoaded', initAmanmartReelsSection);
+})();
+
+/* =====================================================================
+   CREATIVE KINETIC MAGNETIC & SPOTLIGHT FOOTER ENGINE AMANMART
+   Scoped & performance-guarded (rAF throttle + offscreen clock pause)
+   ===================================================================== */
+(function () {
+    function initAmanmartFooter() {
+        const footer = document.getElementById('amCreativeFooter');
+        if (!footer) return;
+
+        const spotlight = document.getElementById('amFooterSpotlight');
+        const magBtn = document.getElementById('amFooterMagBtn');
+        const wibClock = document.getElementById('amFooterWibClock');
+        const toastEl = document.getElementById('amFooterToast');
+        const toastText = document.getElementById('amFooterToastText');
+        const copyPills = footer.querySelectorAll('.am-ft-copy-pill');
+
+        const prefersReducedMotion =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const hasFinePointer =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+        let toastTimer = null;
+
+        function showToast(message) {
+            if (!toastEl || !toastText) return;
+            toastText.textContent = message;
+            toastEl.classList.add('show');
+            if (toastTimer) window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2400);
+        }
+
+        // 1. Efek Spotlight mengikuti posisi kursor / sentuhan (rAF throttle + cached bounding rect)
+        if (spotlight) {
+            let spotRaf = null;
+            let lastClientX = 0;
+            let lastClientY = 0;
+            let cachedFooterRect = null;
+
+            const invalidateFooterRect = () => { cachedFooterRect = null; };
+            footer.addEventListener('mouseenter', () => {
+                cachedFooterRect = footer.getBoundingClientRect();
+            }, { passive: true });
+            footer.addEventListener('touchstart', () => {
+                cachedFooterRect = footer.getBoundingClientRect();
+            }, { passive: true });
+            footer.addEventListener('mouseleave', invalidateFooterRect, { passive: true });
+            window.addEventListener('scroll', invalidateFooterRect, { passive: true });
+            window.addEventListener('resize', invalidateFooterRect, { passive: true });
+
+            const scheduleSpotlight = (clientX, clientY) => {
+                lastClientX = clientX;
+                lastClientY = clientY;
+                if (spotRaf !== null) return;
+                spotRaf = window.requestAnimationFrame(() => {
+                    spotRaf = null;
+                    const rect = cachedFooterRect || (cachedFooterRect = footer.getBoundingClientRect());
+                    const x = lastClientX - rect.left;
+                    const y = lastClientY - rect.top;
+                    spotlight.style.setProperty('--x', `${x.toFixed(1)}px`);
+                    spotlight.style.setProperty('--y', `${y.toFixed(1)}px`);
+                });
+            };
+
+            if (hasFinePointer) {
+                footer.addEventListener('mousemove', (e) => {
+                    scheduleSpotlight(e.clientX, e.clientY);
+                }, { passive: true });
+            }
+
+            footer.addEventListener(
+                'touchmove',
+                (e) => {
+                    if (e.touches && e.touches.length > 0) {
+                        scheduleSpotlight(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                },
+                { passive: true }
+            );
+        }
+
+        // 2. Efek Tombol Magnetik ("Hubungi WhatsApp") dengan cached rect & GPU translate3d
+        if (magBtn) {
+            if (hasFinePointer && !prefersReducedMotion) {
+                let magRaf = null;
+                let magClientX = 0;
+                let magClientY = 0;
+                let cachedMagRect = null;
+
+                magBtn.addEventListener('mouseenter', () => {
+                    cachedMagRect = magBtn.getBoundingClientRect();
+                }, { passive: true });
+
+                magBtn.addEventListener('mousemove', (e) => {
+                    magClientX = e.clientX;
+                    magClientY = e.clientY;
+                    if (magRaf !== null) return;
+                    magRaf = window.requestAnimationFrame(() => {
+                        magRaf = null;
+                        const rect = cachedMagRect || (cachedMagRect = magBtn.getBoundingClientRect());
+                        const relX = magClientX - rect.left - rect.width / 2;
+                        const relY = magClientY - rect.top - rect.height / 2;
+                        magBtn.style.transform = `translate3d(${(relX * 0.28).toFixed(2)}px, ${(relY * 0.28).toFixed(2)}px, 0)`;
+                    });
+                }, { passive: true });
+
+                magBtn.addEventListener('mouseleave', () => {
+                    if (magRaf !== null) {
+                        window.cancelAnimationFrame(magRaf);
+                        magRaf = null;
+                    }
+                    cachedMagRect = null;
+                    magBtn.style.transform = 'translate3d(0px, 0px, 0)';
+                });
+            }
+
+            magBtn.addEventListener('click', () => {
+                showToast('Membuka WhatsApp resmi Amanmart...');
+            });
+        }
+
+        // 3. Klik untuk Salin Kontak (dengan fallback aman)
+        function fallbackCopy(text) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.setAttribute('readonly', '');
+            tempInput.style.position = 'fixed';
+            tempInput.style.top = '-9999px';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+            } catch (_) {
+                // Abaikan jika browser memblokir execCommand
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function copyTextSafely(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+            }
+            return Promise.resolve(fallbackCopy(text));
+        }
+
+        const pillTimers = new WeakMap();
+        copyPills.forEach((pill) => {
+            pill.addEventListener('click', () => {
+                const value = pill.getAttribute('data-copy') || '';
+                const label = pill.getAttribute('data-label') || 'Kontak';
+                const badge = pill.querySelector('.am-ft-copy-badge');
+                if (!value) return;
+
+                copyTextSafely(value).then(() => {
+                    pill.classList.add('is-copied');
+                    if (badge) badge.textContent = 'Tersalin!';
+                    showToast(`${label} (${value}) berhasil disalin`);
+
+                    const prev = pillTimers.get(pill);
+                    if (prev) window.clearTimeout(prev);
+                    pillTimers.set(
+                        pill,
+                        window.setTimeout(() => {
+                            pill.classList.remove('is-copied');
+                            if (badge) badge.textContent = 'Salin';
+                        }, 2000)
+                    );
+                });
+            });
+        });
+
+        // 4. Jam Real-time WIB ("Indonesia • HH:MM:SS WIB") — aktif hanya saat footer terlihat
+        if (wibClock) {
+            let wibFormatter = null;
+            try {
+                wibFormatter = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Jakarta',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                });
+            } catch (_) {
+                wibFormatter = null;
+            }
+
+            const updateClock = () => {
+                const now = new Date();
+                let timeStr;
+                if (wibFormatter) {
+                    timeStr = wibFormatter.format(now);
+                } else {
+                    const wibDate = new Date(now.getTime() + 7 * 3600 * 1000);
+                    const hh = String(wibDate.getUTCHours()).padStart(2, '0');
+                    const mm = String(wibDate.getUTCMinutes()).padStart(2, '0');
+                    const ss = String(wibDate.getUTCSeconds()).padStart(2, '0');
+                    timeStr = `${hh}:${mm}:${ss}`;
+                }
+                wibClock.textContent = `Indonesia • ${timeStr} WIB`;
+            };
+
+            let clockInterval = null;
+            let isFooterVisible = false;
+
+            const syncClockState = () => {
+                const active = isFooterVisible && !document.hidden;
+                footer.classList.toggle('is-offscreen', !active);
+                if (active) {
+                    updateClock();
+                    if (clockInterval === null) {
+                        clockInterval = window.setInterval(updateClock, 1000);
+                    }
+                } else if (clockInterval !== null) {
+                    window.clearInterval(clockInterval);
+                    clockInterval = null;
+                }
+            };
+
+            // Isi waktu awal seketika agar tidak tampil "Memuat waktu..."
+            updateClock();
+
+            if ('IntersectionObserver' in window) {
+                const footerObs = new IntersectionObserver(
+                    (entries) => {
+                        isFooterVisible = entries.some((entry) => entry.isIntersecting);
+                        syncClockState();
+                    },
+                    { threshold: 0.01 }
+                );
+                footerObs.observe(footer);
+            } else {
+                isFooterVisible = true;
+                syncClockState();
+            }
+
+            document.addEventListener('visibilitychange', syncClockState);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAmanmartFooter);
+    } else {
+        initAmanmartFooter();
+    }
 })();

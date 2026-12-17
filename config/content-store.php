@@ -377,7 +377,116 @@ function amanmart_default_content(): array
                     'Pastikan logo halal resmi tercantum jelas, cek tanggal baik digunakan sebelum, serta perhatikan takaran saji pada tabel informasi nilai gizi.'
                 ]
             ]
+        ],
+        'reels' => [
+            [
+                'id'            => 'reel-1',
+                'url'           => 'https://assets.mixkit.co/videos/preview/mixkit-woman-shopping-in-a-supermarket-43528-large.mp4',
+                'type'          => 'video',
+                'ig_kind'       => '',
+                'shortcode'     => '',
+                'embed_url'     => '',
+                'instagram_url' => 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==',
+                'tag'           => 'Segar Harian',
+                'caption'       => 'Kebutuhan pokok & produk segar pilihan tersedia setiap pagi di gerai Amanmart.',
+                'likes'         => 184
+            ],
+            [
+                'id'            => 'reel-2',
+                'url'           => 'https://assets.mixkit.co/videos/preview/mixkit-fresh-organic-vegetables-on-a-market-stall-42874-large.mp4',
+                'type'          => 'video',
+                'ig_kind'       => '',
+                'shortcode'     => '',
+                'embed_url'     => '',
+                'instagram_url' => 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==',
+                'tag'           => 'Sayur & Buah',
+                'caption'       => 'Sayuran hijau segar, buah pilihan, dan produk UMKM lokal berkualitas halal.',
+                'likes'         => 142
+            ],
+            [
+                'id'            => 'reel-3',
+                'url'           => 'https://assets.mixkit.co/videos/preview/mixkit-mother-and-daughter-shopping-for-groceries-43534-large.mp4',
+                'type'          => 'video',
+                'ig_kind'       => '',
+                'shortcode'     => '',
+                'embed_url'     => '',
+                'instagram_url' => 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==',
+                'tag'           => 'Belanja Keluarga',
+                'caption'       => 'Belanja akhir pekan bersama keluarga jadi lebih nyaman, bersih, dan hemat.',
+                'likes'         => 216
+            ],
+            [
+                'id'            => 'reel-4',
+                'url'           => 'https://assets.mixkit.co/videos/preview/mixkit-hands-holding-a-basket-with-fresh-bread-and-vegetables-42882-large.mp4',
+                'type'          => 'video',
+                'ig_kind'       => '',
+                'shortcode'     => '',
+                'embed_url'     => '',
+                'instagram_url' => 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==',
+                'tag'           => 'Roti & Dapur',
+                'caption'       => 'Roti hangat, bahan masakan lengkap, dan perlengkapan rumah tangga di setiap rak.',
+                'likes'         => 165
+            ],
+            [
+                'id'            => 'reel-5',
+                'url'           => 'https://assets.mixkit.co/videos/preview/mixkit-pouring-fresh-orange-juice-into-a-glass-42869-large.mp4',
+                'type'          => 'video',
+                'ig_kind'       => '',
+                'shortcode'     => '',
+                'embed_url'     => '',
+                'instagram_url' => 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==',
+                'tag'           => 'Minuman Segar',
+                'caption'       => 'Awali pagi lebih segar dengan minuman dingin, susu, dan promo sarapan pilihan.',
+                'likes'         => 129
+            ]
         ]
+    ];
+}
+
+/**
+ * Deteksi & parsing otomatis URL Instagram Reels/Post, video MP4, atau foto.
+ */
+function amanmart_parse_reel_url(string $rawUrl): array
+{
+    $url = trim($rawUrl);
+    $profileFallback = 'https://www.instagram.com/amanmart.official?utm_source=ig_web_button_share_sheet&evlk=ZDNlZDc0MzIxNw==';
+
+    // 1. URL Post / Reel / TV Instagram (resmi embed)
+    if (preg_match('#(?:https?://)?(?:www\.)?instagram\.com/(?:[^/\s]+/)?(reel|reels|p|tv)/([A-Za-z0-9_-]+)#i', $url, $m)) {
+        $kind = strtolower($m[1]) === 'reels' ? 'reel' : strtolower($m[1]);
+        $code = $m[2];
+        $canonical = 'https://www.instagram.com/' . $kind . '/' . $code . '/';
+        return [
+            'url'           => $canonical,
+            'type'          => 'embed',
+            'ig_kind'       => $kind,
+            'shortcode'     => $code,
+            'embed_url'     => $canonical . 'embed/',
+            'instagram_url' => $canonical
+        ];
+    }
+
+    // 2. URL Foto langsung (.jpg, .png, .webp, .gif, .avif, atau assets/images/)
+    $cleanPath = strtolower((string)preg_replace('/[?#].*$/', '', $url));
+    if (preg_match('/\.(jpe?g|png|webp|gif|avif)$/', $cleanPath) || strpos($cleanPath, 'assets/images/') === 0) {
+        return [
+            'url'           => $url,
+            'type'          => 'image',
+            'ig_kind'       => '',
+            'shortcode'     => '',
+            'embed_url'     => '',
+            'instagram_url' => $profileFallback
+        ];
+    }
+
+    // 3. Default: Video langsung (.mp4 / .webm / stream)
+    return [
+        'url'           => $url,
+        'type'          => 'video',
+        'ig_kind'       => '',
+        'shortcode'     => '',
+        'embed_url'     => '',
+        'instagram_url' => $profileFallback
     ];
 }
 
@@ -638,13 +747,61 @@ function amanmart_normalize_content($raw): array
         $articles = $defaults['articles'];
     }
 
+    // 7. Instagram Reels Showcase (Section #amanmart-reels pada index.php)
+    $reels = [];
+    if (isset($raw['reels']) && is_array($raw['reels'])) {
+        foreach ($raw['reels'] as $idx => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $rawUrl = trim((string)($item['url'] ?? ($item['videoUrl'] ?? ($item['instagram_url'] ?? ''))));
+            if ($rawUrl === '') {
+                continue;
+            }
+            $parsed = amanmart_parse_reel_url($rawUrl);
+            $customIgUrl = trim((string)($item['instagram_url'] ?? ''));
+            $finalIgUrl = $parsed['type'] === 'embed'
+                ? $parsed['instagram_url']
+                : ($customIgUrl !== '' ? $customIgUrl : $parsed['instagram_url']);
+
+            $defaultTag = $parsed['type'] === 'embed'
+                ? ($parsed['ig_kind'] === 'p' ? 'Instagram Post' : 'Instagram Reel')
+                : ($parsed['type'] === 'image' ? 'Foto Amanmart' : 'Reels Amanmart');
+            $defaultCaption = $parsed['type'] === 'embed'
+                ? 'Postingan resmi @amanmart.official di Instagram.'
+                : 'Inspirasi belanja halal & segar harian di Amanmart.';
+
+            $tag = trim((string)($item['tag'] ?? ''));
+            $caption = trim((string)($item['caption'] ?? ''));
+            $likes = isset($item['likes']) && is_numeric($item['likes'])
+                ? max(0, (int)$item['likes'])
+                : (120 + (($idx * 19) % 140));
+
+            $reels[] = [
+                'id'            => trim((string)($item['id'] ?? ('reel-' . ($idx + 1)))) ?: ('reel-' . ($idx + 1)),
+                'url'           => $parsed['url'],
+                'type'          => $parsed['type'],
+                'ig_kind'       => $parsed['ig_kind'],
+                'shortcode'     => $parsed['shortcode'],
+                'embed_url'     => $parsed['embed_url'],
+                'instagram_url' => $finalIgUrl,
+                'tag'           => $tag !== '' ? $tag : $defaultTag,
+                'caption'       => $caption !== '' ? $caption : $defaultCaption,
+                'likes'         => $likes
+            ];
+        }
+    } else {
+        $reels = $defaults['reels'];
+    }
+
     return [
         'catalog' => $catalog,
         'promo_slides' => $promoSlides,
         'countdown' => $countdown,
         'categories' => $categories,
         'promo_pages' => $promoPages,
-        'articles' => $articles
+        'articles' => $articles,
+        'reels' => $reels
     ];
 }
 
