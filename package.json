@@ -4,6 +4,6 @@
   "description": "Amanmart Website with Live Reload Dev Server",
   "scripts": {
     "dev": "node dev.js",
-    "start": "php -S localhost:8000 dev-router.php"
+    "start": "php -S 0.0.0.0:8000 dev-router.php"
   }
 }

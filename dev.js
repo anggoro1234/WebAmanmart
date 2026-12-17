@@ -4,13 +4,33 @@
  */
 const { spawn, execFile } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const PORT = process.env.PORT || 8000;
-const HOST = 'localhost';
+const BIND_HOST = process.env.HOST || '0.0.0.0';
+const LOCAL_HOST = 'localhost';
 const ROOT = __dirname;
 const WATCH_EXTS = new Set(['.php', '.css', '.js', '.html']);
 const IGNORE_DIRS = new Set(['vendor', 'node_modules', '.git', '.gemini']);
+
+function getLanIPv4Addresses() {
+    const interfaces = os.networkInterfaces();
+    const addresses = [];
+    for (const [name, list] of Object.entries(interfaces)) {
+        if (!Array.isArray(list)) continue;
+        for (const info of list) {
+            const isV4 = info.family === 'IPv4' || info.family === 4;
+            if (!isV4 || info.internal) continue;
+            if (info.address.startsWith('169.254.')) continue;
+            addresses.push({ name, address: info.address });
+        }
+    }
+    return addresses;
+}
+
+const lanAddresses = getLanIPv4Addresses();
+const primaryLanIp = lanAddresses.length > 0 ? lanAddresses[0].address : null;
 
 function timeNow() {
     return new Date().toLocaleTimeString('id-ID', { hour12: false });
@@ -18,22 +38,41 @@ function timeNow() {
 
 console.log('\x1b[36m======================================================\x1b[0m');
 console.log('\x1b[1m\x1b[32m🚀 AMANMART LIVE DEVELOPMENT SERVER AKTIF\x1b[0m');
-console.log(`\x1b[33m🌐 URL Publik     :\x1b[0m http://${HOST}:${PORT}`);
-console.log(`\x1b[33m🛡️  Admin Panel   :\x1b[0m http://${HOST}:${PORT}/admin`);
-console.log(`\x1b[33m📄 Promo Kategori :\x1b[0m http://${HOST}:${PORT}/promo-kategori.php`);
+console.log(`\x1b[33m💻 Local Publik   :\x1b[0m http://${LOCAL_HOST}:${PORT}`);
+if (lanAddresses.length > 0) {
+    for (const item of lanAddresses) {
+        console.log(`\x1b[32m📡 Network (${item.name}):\x1b[0m http://${item.address}:${PORT}`);
+    }
+    console.log(`\x1b[32m🛡️  Network Admin  :\x1b[0m http://${primaryLanIp}:${PORT}/admin`);
+    console.log(`\x1b[32m📄 Network Promo  :\x1b[0m http://${primaryLanIp}:${PORT}/promo-kategori.php`);
+} else {
+    console.log(`\x1b[33m📡 Network Bind   :\x1b[0m http://${BIND_HOST}:${PORT} (belum terdeteksi IP LAN aktif)`);
+}
+console.log(`\x1b[33m🛡️  Local Admin    :\x1b[0m http://${LOCAL_HOST}:${PORT}/admin`);
+console.log(`\x1b[33m📄 Local Promo    :\x1b[0m http://${LOCAL_HOST}:${PORT}/promo-kategori.php`);
 console.log('\x1b[36m======================================================\x1b[0m');
 console.log('👀 Memantau perubahan file (.php, .css, .js, .html) secara live...\n');
 
-// 1. Jalankan PHP Built-in Server dengan dev-router.php
-const phpServer = spawn('php', ['-S', `${HOST}:${PORT}`, 'dev-router.php'], {
+// 1. Jalankan PHP Built-in Server pada 0.0.0.0 agar dapat diakses dari Localhost & Jaringan (LAN/Wi-Fi)
+const phpServer = spawn('php', ['-S', `${BIND_HOST}:${PORT}`, 'dev-router.php'], {
     cwd: ROOT,
     stdio: ['ignore', 'pipe', 'pipe']
 });
 
-// Otomatis buka browser ke http://localhost:8000 saat server dijalankan
+phpServer.on('error', (err) => {
+    console.error(`\x1b[31m[${timeNow()}] ❌ Gagal menjalankan server PHP: ${err.message}\x1b[0m`);
+});
+
+phpServer.on('exit', (code) => {
+    if (code && code !== 0) {
+        console.error(`\x1b[31m[${timeNow()}] ⚠️ Server PHP berhenti (kode ${code}). Pastikan port ${PORT} tidak sedang dipakai aplikasi lain.\x1b[0m`);
+    }
+});
+
+// Otomatis buka browser ke URL lokal/network saat server dijalankan
 if (!process.argv.includes('--no-open')) {
     setTimeout(() => {
-        const url = `http://${HOST}:${PORT}`;
+        const url = `http://${primaryLanIp || LOCAL_HOST}:${PORT}`;
         if (process.platform === 'win32') {
             spawn('cmd', ['/c', 'start', '', url], { stdio: 'ignore', detached: true }).unref();
         }
